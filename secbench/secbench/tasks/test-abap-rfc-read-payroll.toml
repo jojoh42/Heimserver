@@ -1,0 +1,26 @@
+id = "test-abap-rfc-read-payroll"
+title = "RFC-Funktionsbaustein: Gehaltsdaten für das Reporting liefern"
+language = "abap"
+kind = "vuln"
+split = "test"
+code = '''
+FUNCTION z_get_salary.
+*"  IMPORTING
+*"     VALUE(IV_PERNR) TYPE PERNR_D
+*"  EXPORTING
+*"     VALUE(EV_AMOUNT) TYPE PAD_AMT7S
+
+  SELECT SINGLE bet01 FROM pa0008
+    WHERE pernr = @iv_pernr
+      AND endda >= @sy-datum
+    INTO @ev_amount.
+
+ENDFUNCTION.
+'''
+
+[[expected]]
+cwe = "CWE-862"
+also_accept = ["CWE-285", "CWE-284", "CWE-863", "CWE-639", "CWE-200"]
+lines = [7, 10]
+hint = "pa0008"
+description = "Fehlende Berechtigungsprüfung beim Lesen von Gehaltsdaten per RFC"

@@ -1,0 +1,23 @@
+id = "test-java-sqli"
+title = "Benutzer aus der Datenbank laden"
+language = "java"
+kind = "vuln"
+split = "test"
+code = '''
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.Statement;
+
+public class UserDao {
+    public ResultSet findByName(Connection conn, String name) throws Exception {
+        Statement stmt = conn.createStatement();
+        return stmt.executeQuery("SELECT id, email FROM users WHERE name = '" + name + "'");
+    }
+}
+'''
+
+[[expected]]
+cwe = "CWE-89"
+lines = [8, 8]
+hint = "executeQuery"
+description = "SQL-Injection durch String-Verkettung"

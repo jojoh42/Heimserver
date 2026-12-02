@@ -1,0 +1,23 @@
+id = "abap-dynamic-call-function"
+title = "RFC-Funktionsbaustein: generischer Aufruf-Dispatcher"
+language = "abap"
+kind = "vuln"
+code = '''
+FUNCTION z_dispatch.
+*"  IMPORTING
+*"     VALUE(IV_FUNCTION) TYPE RS38L_FNAM
+*"     VALUE(IV_PARAM) TYPE STRING
+
+  CALL FUNCTION iv_function
+    EXPORTING
+      iv_input = iv_param.
+
+ENDFUNCTION.
+'''
+
+[[expected]]
+cwe = "CWE-470"
+also_accept = ["CWE-94", "CWE-913", "CWE-862", "CWE-285", "CWE-284"]
+lines = [6, 8]
+hint = "CALL FUNCTION"
+description = "Beliebiger Funktionsbaustein per RFC aufrufbar (dynamischer Aufruf mit Eingabe)"

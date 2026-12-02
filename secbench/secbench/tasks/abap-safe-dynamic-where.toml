@@ -1,0 +1,24 @@
+id = "abap-safe-dynamic-where"
+title = "Kundensuche mit dynamischer Bedingung (abgesichert)"
+language = "abap"
+kind = "safe"
+code = '''
+REPORT z_customer_search_quoted.
+
+PARAMETERS p_name TYPE string LOWER CASE.
+
+DATA lt_customers TYPE STANDARD TABLE OF kna1.
+DATA lv_where TYPE string.
+
+AUTHORITY-CHECK OBJECT 'F_KNA1_GEN'
+  ID 'ACTVT' FIELD '03'.
+IF sy-subrc <> 0.
+  MESSAGE 'Keine Berechtigung' TYPE 'E'.
+ENDIF.
+
+lv_where = |NAME1 = { cl_abap_dyn_prg=>quote( p_name ) }|.
+
+SELECT * FROM kna1
+  INTO TABLE @lt_customers
+  WHERE (lv_where).
+'''

@@ -10,16 +10,19 @@ Alle Strategien geben ein ``Outcome`` zurück, das wie eine einzelne Antwort bew
 
 from __future__ import annotations
 
+import contextvars
 import json
 import math
 from dataclasses import dataclass, field
 
-from .prompts import CWE_REFERENCE, build_user_prompt
+from .postprocess import fix_cwe
+from .prompts import CWE_REFERENCE, PROMPTS, build_user_prompt
 from .sast import hints_for
 from .scoring import Finding, extract_json, normalize_cwe, parse_findings
 from .tasks import Task
 
 STRATEGIES = ("direct", "sast", "vote", "verify")
+_LANG_CHECKLIST: contextvars.ContextVar[bool] = contextvars.ContextVar("lang_checklist", default=False)
 LINE_BUCKET = 2
 
 VERIFY_SYSTEM = """You are a senior application security reviewer double-checking a colleague's finding.
@@ -48,30 +51,31 @@ class Outcome:
         self.calls += 1
 
 
-def _single(backend, task: Task, prompt: str, out: Outcome, temperature: float | None = None):
-    reply = backend.complete(task, prompt, temperature)
+def _single(backend, task: Task, prompt: str, out: Outcome, temperature: float | None = None,
+            system: str | None = None):
+    reply = backend.complete(task, prompt, temperature, system)
     out.add(reply)
     if reply.error:
         return None, reply
     return parse_findings(extract_json(reply.text)), reply
 
 
-def run_direct(backend, task: Task, lang: str, cwe_list: bool = False) -> Outcome:
+def run_direct(backend, task: Task, lang: str, cwe_list: bool = False, system: str | None = None) -> Outcome:
     out = Outcome(None)
-    findings, reply = _single(backend, task, build_user_prompt(task, lang, cwe_list), out)
+    findings, reply = _single(backend, task, build_user_prompt(task, lang, cwe_list, _LANG_CHECKLIST.get()), out, system=system)
     out.findings, out.raw, out.error = findings, reply.text, reply.error
     return out
 
 
-def run_sast(backend, task: Task, lang: str, cwe_list: bool = False) -> Outcome:
+def run_sast(backend, task: Task, lang: str, cwe_list: bool = False, system: str | None = None) -> Outcome:
     hints = hints_for(task)
-    prompt = build_user_prompt(task, lang, cwe_list)
+    prompt = build_user_prompt(task, lang, cwe_list, _LANG_CHECKLIST.get())
     if hints:
         prompt += ("\n\nStatic analysis results for this snippet (tools can produce false positives and "
                    "miss issues - confirm each one against the code, drop false positives, add what they "
                    "missed):\n" + "\n".join(h.render() for h in hints))
     out = Outcome(None, notes=[f"{len(hints)} Werkzeug-Hinweise"])
-    findings, reply = _single(backend, task, prompt, out)
+    findings, reply = _single(backend, task, prompt, out, system=system)
     out.findings, out.raw, out.error = findings, reply.text, reply.error
     return out
 
@@ -91,13 +95,13 @@ def _cluster(runs: list[list[Finding]]) -> list[tuple[Finding, int]]:
 
 
 def run_vote(backend, task: Task, lang: str, samples: int = 3, temperature: float = 0.7,
-             cwe_list: bool = False) -> Outcome:
+             cwe_list: bool = False, system: str | None = None) -> Outcome:
     out = Outcome(None)
-    prompt = build_user_prompt(task, lang, cwe_list)
+    prompt = build_user_prompt(task, lang, cwe_list, _LANG_CHECKLIST.get())
     runs: list[list[Finding]] = []
     raws = []
     for _ in range(samples):
-        findings, reply = _single(backend, task, prompt, out, temperature)
+        findings, reply = _single(backend, task, prompt, out, temperature, system)
         raws.append(reply.text)
         if reply.error:
             out.error = reply.error
@@ -114,8 +118,8 @@ def run_vote(backend, task: Task, lang: str, samples: int = 3, temperature: floa
     return out
 
 
-def run_verify(backend, task: Task, lang: str, cwe_list: bool = False) -> Outcome:
-    out = run_direct(backend, task, lang, cwe_list)
+def run_verify(backend, task: Task, lang: str, cwe_list: bool = False, system: str | None = None) -> Outcome:
+    out = run_direct(backend, task, lang, cwe_list, system)
     if out.findings is None or out.error:
         return out
     kept, dropped = [], 0
@@ -143,13 +147,19 @@ def run_verify(backend, task: Task, lang: str, cwe_list: bool = False) -> Outcom
 
 
 def run(strategy: str, backend, task: Task, lang: str = "de", samples: int = 3,
-        cwe_list: bool = False) -> Outcome:
+        cwe_list: bool = False, prompt: str = "v1", cwe_fix: bool = False) -> Outcome:
+    system = PROMPTS[prompt]
+    _LANG_CHECKLIST.set(prompt == "v4")
     if strategy == "direct":
-        return run_direct(backend, task, lang, cwe_list)
-    if strategy == "sast":
-        return run_sast(backend, task, lang, cwe_list)
-    if strategy == "vote":
-        return run_vote(backend, task, lang, samples=samples, cwe_list=cwe_list)
-    if strategy == "verify":
-        return run_verify(backend, task, lang, cwe_list)
-    raise ValueError(f"unbekannte Strategie {strategy!r} (möglich: {', '.join(STRATEGIES)})")
+        out = run_direct(backend, task, lang, cwe_list, system)
+    elif strategy == "sast":
+        out = run_sast(backend, task, lang, cwe_list, system)
+    elif strategy == "vote":
+        out = run_vote(backend, task, lang, samples=samples, cwe_list=cwe_list, system=system)
+    elif strategy == "verify":
+        out = run_verify(backend, task, lang, cwe_list, system)
+    else:
+        raise ValueError(f"unbekannte Strategie {strategy!r} (möglich: {', '.join(STRATEGIES)})")
+    if cwe_fix and out.findings is not None:
+        out.findings = fix_cwe(out.findings)
+    return out

@@ -9,15 +9,18 @@ from pathlib import Path
 
 from .backends import CLAUDE_MODEL, AnthropicBackend, OpenAICompatBackend, SelfTestBackend
 from .report import details_table, summary_table
-from .runner import run_tasks
+from .runner import describe, load_results, run_tasks
 from .sast import available_tools
 from .strategies import STRATEGIES
+from .prompts import PROMPTS
 from .tasks import load_tasks
 
 DEFAULT_BASE_URL = "http://localhost:11434/v1"  # Ollama
 
 
-def _select(tasks, ids: list[str] | None, language: str | None):
+def _select(tasks, ids: list[str] | None, language: str | None, split: str = "all"):
+    if split != "all":
+        tasks = [t for t in tasks if t.split == split]
     if ids:
         wanted = set(ids)
         tasks = [t for t in tasks if t.id in wanted]
@@ -54,14 +57,14 @@ def _make_backend(args):
 
 
 def cmd_list(args) -> int:
-    for t in _select(load_tasks(args.tasks), None, args.language):
+    for t in _select(load_tasks(args.tasks), None, args.language, args.split):
         cwes = ", ".join(e.cwe for e in t.expected if not e.optional) or "keine (sicherer Code)"
-        print(f"{t.id:32} {t.language:11} {t.kind:5} {cwes}")
+        print(f"{t.id:32} {t.language:11} {t.kind:5} {t.split:5} {cwes}")
     return 0
 
 
 def cmd_run(args) -> int:
-    tasks = _select(load_tasks(args.tasks), args.task, args.language)
+    tasks = _select(load_tasks(args.tasks), args.task, args.language, args.split)
     if not tasks:
         raise SystemExit("Keine Aufgaben ausgewählt.")
     backend = _make_backend(args)
@@ -78,18 +81,46 @@ def cmd_run(args) -> int:
         print(f"  {rec['task_id']:32} {sc['tp']}/{sc['required']} gefunden, {sc['fp']} Fehlalarme, "
               f"{rec['latency_s']:.1f} s  [{status}]", file=sys.stderr)
 
-    label = args.label or f"{backend.model} [{args.strategy}{'+cwe-liste' if args.cwe_list else ''}]"
+    label = args.label or f"{backend.model} [{describe(args.strategy, args.cwe_list, args.prompt, args.cwe_fix)}]"
     out = run_tasks(backend, tasks, Path(args.out), lang=args.lang, label=label,
                     on_result=progress, strategy=args.strategy, samples=args.samples,
-                    cwe_list=args.cwe_list)
+                    cwe_list=args.cwe_list, prompt=args.prompt, cwe_fix=args.cwe_fix)
     print(f"\nErgebnisse: {out}\n", file=sys.stderr)
     print(summary_table([out]))
     return 0
 
 
+def cmd_rescore(args) -> int:
+    """Wendet die CWE-Korrektur auf gespeicherte Antworten an – ohne neue Modellaufrufe."""
+    from dataclasses import asdict
+    import json
+
+    from .postprocess import fix_cwe
+    from .scoring import Finding, score_task
+
+    tasks = {t.id: t for t in load_tasks(args.tasks)}
+    for f in map(Path, args.files):
+        recs = load_results(f)
+        out = f.with_name(f.stem + "_cwe-fix.jsonl")
+        with out.open("w", encoding="utf-8") as fh:
+            for r in recs:
+                findings = None
+                if r["findings"] is not None:
+                    findings = fix_cwe([Finding(**{k: v for k, v in x.items() if k in Finding.__dataclass_fields__})
+                                        for x in r["findings"]])
+                r["score"] = asdict(score_task(tasks[r["task_id"]], None if r["error"] else findings))
+                r["findings"] = [asdict(x) for x in findings] if findings is not None else None
+                if "cwe-fix" not in r["strategy"]:
+                    r["strategy"] += "+cwe-fix"
+                    r["label"] = (r.get("label") or f.stem) + " +cwe-fix"
+                fh.write(json.dumps(r, ensure_ascii=False) + "\n")
+        print(out)
+    return 0
+
+
 def cmd_report(args) -> int:
     files = [Path(f) for f in args.files]
-    print(summary_table(files))
+    print(summary_table(files, language=args.language, split=args.split, common=args.common))
     if args.details:
         for f in files:
             print(f"\n### {f.name}\n\n{details_table(f)}")
@@ -103,6 +134,7 @@ def build_parser() -> argparse.ArgumentParser:
     pl = sub.add_parser("list", help="Aufgaben anzeigen")
     pl.add_argument("--tasks", help="Ordner mit eigenen Aufgaben (Standard: mitgelieferte)")
     pl.add_argument("--language")
+    pl.add_argument("--split", choices=["all", "train", "test"], default="all")
     pl.set_defaults(func=cmd_list)
 
     pr = sub.add_parser("run", help="Aufgaben gegen ein Modell laufen lassen")
@@ -125,15 +157,29 @@ def build_parser() -> argparse.ArgumentParser:
                     help="direct | sast (Werkzeug-Hinweise) | vote (Mehrheit aus --samples Antworten) "
                          "| verify (Gegenprüfung jedes Befunds)")
     pr.add_argument("--samples", type=int, default=3, help="Anzahl Antworten bei --strategy vote")
+    pr.add_argument("--prompt", choices=sorted(PROMPTS), default="v1",
+                    help="v2: Modell benennt erst die Lücken-Art in Worten, dann die CWE")
+    pr.add_argument("--cwe-fix", action="store_true",
+                    help="CWE-Nummer korrigieren, wenn sie nicht zur eigenen Beschreibung passt")
+    pr.add_argument("--split", choices=["all", "train", "test"], default="all",
+                    help="train = Aufgaben zum Verbessern, test = zurückgehaltene Kontrollaufgaben")
     pr.add_argument("--cwe-list", action="store_true",
                     help="Nachschlage-Liste häufiger CWE-Nummern mitschicken (hilft kleinen Modellen)")
     pr.add_argument("--label", help="Name des Laufs in Berichten")
     pr.add_argument("--out", default="results", help="Ordner für Ergebnisse")
     pr.set_defaults(func=cmd_run)
 
+    ps = sub.add_parser("rescore", help="CWE-Korrektur nachträglich auf Ergebnisse anwenden")
+    ps.add_argument("files", nargs="+")
+    ps.add_argument("--tasks", help="Ordner mit eigenen Aufgaben")
+    ps.set_defaults(func=cmd_rescore)
+
     pp = sub.add_parser("report", help="Ergebnisse vergleichen")
     pp.add_argument("files", nargs="+")
     pp.add_argument("--details", action="store_true", help="Ergebnis pro Aufgabe zeigen")
+    pp.add_argument("--language", help="nur Aufgaben dieser Sprache, z. B. abap")
+    pp.add_argument("--split", choices=["train", "test"], help="nur Trainings- oder Testaufgaben")
+    pp.add_argument("--common", action="store_true", help="nur Aufgaben, die in allen Läufen vorkommen")
     pp.set_defaults(func=cmd_report)
     return p
 

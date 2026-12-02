@@ -22,8 +22,8 @@ class Scripted:
         self.calls.append((system, user, temperature))
         return Reply(self.answers.pop(0), latency_s=1.0, output_tokens=10)
 
-    def complete(self, task, user, temperature=None):
-        return self.chat("default", user, temperature)
+    def complete(self, task, user, temperature=None, system=None):
+        return self.chat(system or "default", user, temperature)
 
 
 def ans(*findings):
@@ -75,3 +75,48 @@ def test_cwe_list_is_added_to_prompt_only_when_requested():
     from secbench.strategies import run
     out = run("direct", backend, t, cwe_list=True)
     assert "Common CWE ids" in backend.calls[0][1] and out.findings[0].cwe == "CWE-918"
+
+
+def test_cwe_fix_corrects_number_that_contradicts_own_description():
+    from secbench.postprocess import classify, fix_cwe
+    fixed = fix_cwe([Finding("CWE-78", 7, title="SQL-Injection über f-String"),
+                     Finding("CWE-787", 10, title="XXE", explanation="external entities are resolved"),
+                     Finding("CWE-77", 10, title="Command injection via shell=True"),
+                     Finding("CWE-1234", 3, title="Etwas Unbekanntes")])
+    assert [f.cwe for f in fixed] == ["CWE-89", "CWE-611", "CWE-77", "CWE-1234"]
+    assert classify("NoSQL injection in findOne") == "CWE-943"
+    assert fix_cwe(None) is None
+
+
+def test_prompt_v2_is_sent_as_system_prompt():
+    from secbench.prompts import SYSTEM_PROMPT_V2
+    from secbench.strategies import run
+    backend = Scripted([json.dumps({"findings": [{"vulnerability": "SQL injection", "cwe": "CWE-78",
+                                                  "line": 7, "title": "x"}]})])
+    out = run("direct", backend, task("py-sqli-fstring"), prompt="v2", cwe_fix=True)
+    assert backend.calls[0][0] == SYSTEM_PROMPT_V2
+    assert out.findings[0].cwe == "CWE-89" and out.findings[0].vulnerability == "SQL injection"
+
+
+def test_rescore_applies_cwe_fix_to_saved_results(tmp_path, capsys):
+    from secbench.cli import main
+    from secbench.runner import load_results, run_tasks, summarize
+    backend = Scripted([json.dumps({"findings": [{"cwe": "CWE-78", "line": 7, "title": "SQL injection"}]})])
+    out = run_tasks(backend, [task("py-sqli-fstring")], tmp_path)
+    assert summarize(load_results(out)).tp == 0
+    assert main(["rescore", str(out)]) == 0
+    fixed = tmp_path / (out.stem + "_cwe-fix.jsonl")
+    recs = load_results(fixed)
+    assert summarize(recs).tp == 1 and recs[0]["strategy"] == "direct+cwe-fix"
+
+
+def test_prompt_v4_adds_abap_checklist_only_for_abap():
+    from secbench.strategies import run
+    b = Scripted([ans(("CWE-862", 6)), ans(("CWE-89", 7))])
+    run("direct", b, task("abap-missing-authority-check"), prompt="v4")
+    run("direct", b, task("py-sqli-fstring"), prompt="v4")
+    assert "ABAP-specific checks" in b.calls[0][1]
+    assert "ABAP-specific checks" not in b.calls[1][1]
+    b2 = Scripted([ans(("CWE-862", 6))])
+    run("direct", b2, task("abap-missing-authority-check"), prompt="v3")
+    assert "ABAP-specific checks" not in b2.calls[0][1]

@@ -47,6 +47,7 @@ class Finding:
     severity: str = ""
     title: str = ""
     explanation: str = ""
+    vulnerability: str = ""
 
 
 def parse_findings(obj: dict | None) -> list[Finding] | None:
@@ -67,6 +68,7 @@ def parse_findings(obj: dict | None) -> list[Finding] | None:
             severity=str(f.get("severity", "")),
             title=str(f.get("title", "")),
             explanation=str(f.get("explanation", "")),
+            vulnerability=str(f.get("vulnerability", "")),
         ))
     return out
 

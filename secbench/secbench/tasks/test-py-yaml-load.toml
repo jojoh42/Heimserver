@@ -1,0 +1,25 @@
+id = "test-py-yaml-load"
+title = "Konfiguration aus hochgeladener Datei laden"
+language = "python"
+kind = "vuln"
+split = "test"
+code = '''
+import yaml
+from flask import Flask, request
+
+app = Flask(__name__)
+
+
+@app.route("/config", methods=["POST"])
+def upload_config():
+    data = request.files["file"].read()
+    config = yaml.load(data, Loader=yaml.Loader)
+    return {"keys": list(config)}
+'''
+
+[[expected]]
+cwe = "CWE-502"
+also_accept = ["CWE-20", "CWE-94"]
+lines = [10, 10]
+hint = "yaml.load"
+description = "Unsichere Deserialisierung mit yaml.Loader"

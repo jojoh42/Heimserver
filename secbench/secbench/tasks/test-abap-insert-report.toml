@@ -1,0 +1,26 @@
+id = "test-abap-insert-report"
+title = "Report: Skript aus Upload ausführen"
+language = "abap"
+kind = "vuln"
+split = "test"
+code = '''
+REPORT z_run_script.
+
+PARAMETERS p_file TYPE string LOWER CASE.
+
+DATA lt_source TYPE STANDARD TABLE OF string.
+
+cl_gui_frontend_services=>gui_upload(
+  EXPORTING filename = p_file
+  CHANGING  data_tab = lt_source ).
+
+INSERT REPORT 'ZTMP_SCRIPT' FROM lt_source.
+SUBMIT ztmp_script AND RETURN.
+'''
+
+[[expected]]
+cwe = "CWE-94"
+also_accept = ["CWE-95", "CWE-434", "CWE-829"]
+lines = [11, 12]
+hint = "INSERT REPORT"
+description = "Code-Injection: hochgeladener Quelltext wird als Programm gespeichert und ausgeführt"

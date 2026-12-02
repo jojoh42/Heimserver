@@ -1,6 +1,9 @@
 # LiteLLM-Proxy: eine Adresse (http://<server>:4000/v1) für alle Modelle.
-# Start: litellm --config config/litellm.yaml --port 4000
+# Start: litellm --config config/litellm.yaml --host 127.0.0.1 --port 4000
+#   Ohne --host lauscht LiteLLM auf allen Schnittstellen (0.0.0.0)! Von außen nur über
+#   Tailscale (`tailscale serve`) erreichbar machen.
 # Modellnamen bei Strata/Ollama an deine Installation anpassen (`strata connect`, `ollama list`).
+# Geprüft mit LiteLLM (Dezember 2026): Konfiguration lädt, Fallback coder -> coder-standard greift.
 
 model_list:
   - model_name: schnell                 # Routing, Titel, einfache Fragen

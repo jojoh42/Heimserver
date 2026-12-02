@@ -1,0 +1,27 @@
+id = "abap-generate-subroutine"
+title = "Report: Formel aus Eingabe berechnen"
+language = "abap"
+kind = "vuln"
+code = '''
+REPORT z_formula.
+
+PARAMETERS p_expr TYPE string LOWER CASE.
+
+DATA lt_code TYPE STANDARD TABLE OF string.
+DATA lv_prog TYPE string.
+DATA lv_msg TYPE string.
+
+APPEND `PROGRAM subpool.` TO lt_code.
+APPEND `FORM calc CHANGING cv_result TYPE p.` TO lt_code.
+APPEND |  cv_result = { p_expr }.| TO lt_code.
+APPEND `ENDFORM.` TO lt_code.
+
+GENERATE SUBROUTINE POOL lt_code NAME lv_prog MESSAGE lv_msg.
+'''
+
+[[expected]]
+cwe = "CWE-94"
+also_accept = ["CWE-95"]
+lines = [11, 14]
+hint = "GENERATE SUBROUTINE POOL"
+description = "Code-Injection: Benutzereingabe wird als ABAP-Code generiert"

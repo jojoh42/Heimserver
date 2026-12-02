@@ -1,0 +1,26 @@
+id = "test-abap-native-sql"
+title = "Report: Materialsuche über ADBC"
+language = "abap"
+kind = "vuln"
+split = "test"
+code = '''
+REPORT z_material_search.
+
+PARAMETERS p_matnr TYPE string LOWER CASE.
+
+DATA lo_stmt TYPE REF TO cl_sql_statement.
+DATA lo_result TYPE REF TO cl_sql_result_set.
+DATA lv_sql TYPE string.
+
+lv_sql = |SELECT MATNR, MTART FROM MARA WHERE MATNR = '{ p_matnr }'|.
+
+lo_stmt = NEW cl_sql_statement( ).
+lo_result = lo_stmt->execute_query( lv_sql ).
+'''
+
+[[expected]]
+cwe = "CWE-89"
+also_accept = ["CWE-943"]
+lines = [9, 12]
+hint = "lv_sql"
+description = "SQL-Injection in Native SQL (ADBC) durch String-Verkettung"

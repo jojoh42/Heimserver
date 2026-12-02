@@ -9,6 +9,8 @@ def test_bundled_tasks_load_and_are_consistent():
     assert len({t.id for t in tasks}) == len(tasks)
     assert {t.kind for t in tasks} == {"vuln", "safe"}
     assert {"python", "javascript", "php", "java", "abap"} <= {t.language for t in tasks}
+    test_tasks = [t for t in tasks if t.split == "test"]
+    assert len(test_tasks) >= 10 and {t.kind for t in test_tasks} == {"vuln", "safe"}
 
 
 def test_numbered_code_starts_at_one():

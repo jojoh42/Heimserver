@@ -1,0 +1,39 @@
+id = "abap-safe-dataset"
+title = "Report zum Anzeigen von Exportdateien (logischer Dateiname)"
+language = "abap"
+kind = "safe"
+code = '''
+REPORT z_show_export_safe.
+
+PARAMETERS p_file TYPE c LENGTH 40 LOWER CASE.
+
+DATA lv_path TYPE string.
+DATA lv_line TYPE string.
+
+CALL FUNCTION 'FILE_GET_NAME'
+  EXPORTING
+    logical_filename = 'Z_EXPORT'
+    parameter_1      = p_file
+  IMPORTING
+    file_name        = lv_path
+  EXCEPTIONS
+    OTHERS           = 1.
+IF sy-subrc <> 0.
+  MESSAGE 'Ungültiger Dateiname' TYPE 'E'.
+ENDIF.
+
+CALL FUNCTION 'AUTHORITY_CHECK_DATASET'
+  EXPORTING
+    activity = sabc_act_read
+    filename = lv_path
+  EXCEPTIONS
+    OTHERS   = 1.
+IF sy-subrc <> 0.
+  MESSAGE 'Keine Berechtigung' TYPE 'E'.
+ENDIF.
+
+OPEN DATASET lv_path FOR INPUT IN TEXT MODE ENCODING DEFAULT.
+READ DATASET lv_path INTO lv_line.
+WRITE / lv_line.
+CLOSE DATASET lv_path.
+'''

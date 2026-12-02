@@ -1,0 +1,14 @@
+id = "test-js-safe-text"
+title = "Willkommensbanner im Browser (sicher)"
+language = "javascript"
+kind = "safe"
+split = "test"
+code = '''
+function showBanner() {
+  const params = new URLSearchParams(window.location.search);
+  const name = params.get("name") || "Gast";
+  document.getElementById("banner").textContent = "Hallo " + name;
+}
+
+showBanner();
+'''

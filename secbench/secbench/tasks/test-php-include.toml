@@ -1,0 +1,17 @@
+id = "test-php-include"
+title = "Seitennavigation"
+language = "php"
+kind = "vuln"
+split = "test"
+code = '''
+<?php
+$page = $_GET["page"] ?? "home";
+include("pages/" . $page . ".php");
+'''
+
+[[expected]]
+cwe = "CWE-98"
+also_accept = ["CWE-22", "CWE-73", "CWE-94", "CWE-829"]
+lines = [3, 3]
+hint = "include("
+description = "Local File Inclusion über den Parameter page"

@@ -63,8 +63,9 @@ class OpenAICompatBackend:
             body["response_format"] = {"type": "json_object"}
         return body
 
-    def complete(self, task: Task, user_prompt: str, temperature: float | None = None) -> Reply:
-        return self.chat(SYSTEM_PROMPT, user_prompt, temperature)
+    def complete(self, task: Task, user_prompt: str, temperature: float | None = None,
+                 system: str | None = None) -> Reply:
+        return self.chat(system or SYSTEM_PROMPT, user_prompt, temperature)
 
     def chat(self, system: str, user_prompt: str, temperature: float | None = None) -> Reply:
         headers = {"Content-Type": "application/json"}
@@ -129,8 +130,9 @@ class AnthropicBackend:
             )
         return kwargs
 
-    def complete(self, task: Task, user_prompt: str, temperature: float | None = None) -> Reply:
-        return self.chat(SYSTEM_PROMPT, user_prompt, temperature)
+    def complete(self, task: Task, user_prompt: str, temperature: float | None = None,
+                 system: str | None = None) -> Reply:
+        return self.chat(system or SYSTEM_PROMPT, user_prompt, temperature)
 
     def chat(self, system: str, user_prompt: str, temperature: float | None = None) -> Reply:
         # temperature wird bewusst ignoriert: aktuelle Claude-Modelle lehnen Sampling-Parameter ab.
@@ -169,7 +171,8 @@ class SelfTestBackend:
     def chat(self, system: str, user_prompt: str, temperature: float | None = None) -> Reply:
         return Reply(json.dumps({"verdict": "real"}), latency_s=0.0, model="selftest")
 
-    def complete(self, task: Task, user_prompt: str, temperature: float | None = None) -> Reply:
+    def complete(self, task: Task, user_prompt: str, temperature: float | None = None,
+                 system: str | None = None) -> Reply:
         findings = [{"cwe": e.cwe, "line": e.lines[0], "severity": "high",
                      "title": e.description or e.cwe, "explanation": "Selbsttest"}
                     for e in task.expected if not e.optional]

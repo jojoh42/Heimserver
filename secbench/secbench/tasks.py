@@ -38,6 +38,7 @@ class Task:
     code: str
     expected: tuple[Expected, ...] = field(default_factory=tuple)
     source: str = ""
+    split: str = "train"     # "train" = zum Verbessern, "test" = zurückgehalten zur Kontrolle
 
     @property
     def code_lines(self) -> list[str]:
@@ -68,6 +69,7 @@ def _parse(data: dict, source: str) -> Task:
         code=data["code"].strip("\n"),
         expected=expected,
         source=source,
+        split=data.get("split", "train"),
     )
     validate(task)
     return task
@@ -75,6 +77,8 @@ def _parse(data: dict, source: str) -> Task:
 
 def validate(task: Task) -> None:
     """Prüft, ob die Aufgabe in sich stimmig ist (fängt Tippfehler in Zeilennummern ab)."""
+    if task.split not in {"train", "test"}:
+        raise ValueError(f"{task.id}: split muss train oder test sein")
     if task.kind not in KINDS:
         raise ValueError(f"{task.id}: unbekannte Art {task.kind!r}")
     if task.kind == "safe" and any(not e.optional for e in task.expected):

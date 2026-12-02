@@ -1,0 +1,20 @@
+id = "test-js-dom-xss"
+title = "Willkommensbanner im Browser"
+language = "javascript"
+kind = "vuln"
+split = "test"
+code = '''
+function showBanner() {
+  const params = new URLSearchParams(window.location.search);
+  const name = params.get("name") || "Gast";
+  document.getElementById("banner").innerHTML = "Hallo " + name;
+}
+
+showBanner();
+'''
+
+[[expected]]
+cwe = "CWE-79"
+lines = [4, 4]
+hint = "innerHTML"
+description = "DOM-basiertes XSS über innerHTML"

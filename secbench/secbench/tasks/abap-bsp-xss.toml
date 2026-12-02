@@ -1,0 +1,20 @@
+id = "abap-bsp-xss"
+title = "HTTP-Handler: Begrüßungsseite"
+language = "abap"
+kind = "vuln"
+code = '''
+METHOD if_http_extension~handle_request.
+  DATA lv_name TYPE string.
+
+  lv_name = server->request->get_form_field( 'name' ).
+
+  server->response->set_cdata(
+    |<html><body><h1>Hallo { lv_name }</h1></body></html>| ).
+ENDMETHOD.
+'''
+
+[[expected]]
+cwe = "CWE-79"
+lines = [6, 7]
+hint = "Hallo"
+description = "Reflected XSS: Formularfeld ungeschützt in HTML ausgegeben"

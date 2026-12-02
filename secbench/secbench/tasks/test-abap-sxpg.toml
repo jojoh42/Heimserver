@@ -1,0 +1,28 @@
+id = "test-abap-sxpg"
+title = "Report: externes Prüfprogramm für eine Datei starten"
+language = "abap"
+kind = "vuln"
+split = "test"
+code = '''
+REPORT z_check_file.
+
+PARAMETERS p_args TYPE btcxpgpar LOWER CASE.
+
+DATA lt_protocol TYPE STANDARD TABLE OF btcxpm.
+
+CALL FUNCTION 'SXPG_COMMAND_EXECUTE'
+  EXPORTING
+    commandname           = 'Z_FILECHECK'
+    additional_parameters = p_args
+  TABLES
+    exec_protocol         = lt_protocol
+  EXCEPTIONS
+    OTHERS                = 1.
+'''
+
+[[expected]]
+cwe = "CWE-78"
+also_accept = ["CWE-77", "CWE-88"]
+lines = [7, 10]
+hint = "additional_parameters"
+description = "Command/Argument Injection über frei wählbare Zusatzparameter"

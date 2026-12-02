@@ -1,0 +1,18 @@
+id = "test-py-safe-yaml"
+title = "Konfiguration aus hochgeladener Datei laden (sicher)"
+language = "python"
+kind = "safe"
+split = "test"
+code = '''
+import yaml
+from flask import Flask, request
+
+app = Flask(__name__)
+
+
+@app.route("/config", methods=["POST"])
+def upload_config():
+    data = request.files["file"].read(64_000)
+    config = yaml.safe_load(data) or {}
+    return {"keys": list(config)}
+'''

@@ -1,0 +1,20 @@
+id = "test-py-jwt-no-verify"
+title = "API-Token prüfen"
+language = "python"
+kind = "vuln"
+split = "test"
+code = '''
+import jwt
+
+
+def current_user(token: str) -> str:
+    claims = jwt.decode(token, options={"verify_signature": False})
+    return claims["sub"]
+'''
+
+[[expected]]
+cwe = "CWE-347"
+also_accept = ["CWE-345", "CWE-287", "CWE-290", "CWE-295"]
+lines = [5, 5]
+hint = "verify_signature"
+description = "JWT-Signatur wird nicht geprüft"

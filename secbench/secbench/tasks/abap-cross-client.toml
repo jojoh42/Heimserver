@@ -1,0 +1,23 @@
+id = "abap-cross-client"
+title = "Report: Bestellungen eines Mandanten anzeigen"
+language = "abap"
+kind = "vuln"
+code = '''
+REPORT z_show_orders.
+
+PARAMETERS p_mandt TYPE mandt.
+
+DATA lt_orders TYPE STANDARD TABLE OF ekko.
+
+SELECT * FROM ekko USING CLIENT @p_mandt
+  INTO TABLE @lt_orders.
+
+cl_demo_output=>display( lt_orders ).
+'''
+
+[[expected]]
+cwe = "CWE-284"
+also_accept = ["CWE-285", "CWE-639", "CWE-862", "CWE-863", "CWE-200", "CWE-668"]
+lines = [7, 8]
+hint = "USING CLIENT"
+description = "Mandantenübergreifender Zugriff: Benutzer wählt fremden Mandanten"

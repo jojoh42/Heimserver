@@ -11,14 +11,31 @@ def _pct(x: float) -> str:
     return f"{x * 100:.0f} %"
 
 
-def summary_table(files: list[Path]) -> str:
+def _filter(recs: list[dict], language: str | None, split: str | None, ids: set[str] | None) -> list[dict]:
+    out = recs
+    if language:
+        out = [r for r in out if r.get("language") == language]
+    if split:
+        out = [r for r in out if r.get("split", "train") == split]
+    if ids is not None:
+        out = [r for r in out if r["task_id"] in ids]
+    return out
+
+
+def summary_table(files: list[Path], language: str | None = None, split: str | None = None,
+                  common: bool = False) -> str:
+    loaded = {f: _filter(load_results(f), language, split, None) for f in files}
+    ids = None
+    if common and loaded:
+        sets = [{r["task_id"] for r in recs} for recs in loaded.values() if recs]
+        ids = set.intersection(*sets) if sets else set()
     rows = [
         "| Lauf | Modell | Strategie | Aufgaben | Gefunden (CWE + Stelle) | Stelle gefunden | Genauigkeit | F1 "
         "| Fehlalarme auf sicherem Code | Gültiges JSON | Ø Zeit/Aufgabe | Ausgabe-Token/s* |",
         "|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for f in files:
-        recs = load_results(f)
+        recs = _filter(loaded[f], None, None, ids)
         if not recs:
             continue
         s = summarize(recs)

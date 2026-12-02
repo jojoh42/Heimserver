@@ -13,6 +13,17 @@ from .scoring import Summary, score_task
 from .tasks import Task
 
 
+def describe(strategy: str, cwe_list: bool = False, prompt: str = "v1", cwe_fix: bool = False) -> str:
+    parts = [strategy]
+    if prompt != "v1":
+        parts.append(f"prompt-{prompt}")
+    if cwe_list:
+        parts.append("cwe-liste")
+    if cwe_fix:
+        parts.append("cwe-fix")
+    return "+".join(parts)
+
+
 class Backend(Protocol):
     name: str
     model: str
@@ -22,23 +33,26 @@ class Backend(Protocol):
 
 def run_tasks(backend: Backend, tasks: list[Task], out_dir: Path, lang: str = "de",
               label: str = "", on_result: Callable[[dict], None] | None = None,
-              strategy: str = "direct", samples: int = 3, cwe_list: bool = False) -> Path:
+              strategy: str = "direct", samples: int = 3, cwe_list: bool = False,
+              prompt: str = "v1", cwe_fix: bool = False) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
     run_id = time.strftime("%Y%m%d-%H%M%S")
     safe_model = "".join(c if c.isalnum() or c in "-._" else "_" for c in backend.model)
-    suffix = f"{strategy}+cwe" if cwe_list else strategy
+    suffix = describe(strategy, cwe_list, prompt, cwe_fix).replace("+", "_")
     out_file = out_dir / f"{run_id}_{backend.name}_{safe_model}_{suffix}.jsonl"
 
     with out_file.open("w", encoding="utf-8") as fh:
         for task in tasks:
-            outcome = strategies.run(strategy, backend, task, lang, samples=samples, cwe_list=cwe_list)
+            outcome = strategies.run(strategy, backend, task, lang, samples=samples, cwe_list=cwe_list,
+                                     prompt=prompt, cwe_fix=cwe_fix)
             findings = None if outcome.error else outcome.findings
             score = score_task(task, findings)
             record = {
                 "run_id": run_id,
                 "label": label,
                 "backend": backend.name,
-                "strategy": strategy + ("+cwe-liste" if cwe_list else ""),
+                "strategy": describe(strategy, cwe_list, prompt, cwe_fix),
+                "split": task.split,
                 "model": outcome.model or backend.model,
                 "task_id": task.id,
                 "language": task.language,

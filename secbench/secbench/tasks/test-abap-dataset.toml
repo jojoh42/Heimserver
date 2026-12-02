@@ -1,0 +1,32 @@
+id = "test-abap-dataset"
+title = "Report zum Anzeigen von Exportdateien"
+language = "abap"
+kind = "vuln"
+split = "test"
+code = '''
+REPORT z_show_export.
+
+PARAMETERS p_file TYPE string LOWER CASE.
+
+DATA lv_path TYPE string.
+DATA lv_line TYPE string.
+
+lv_path = `/usr/sap/export/` && p_file.
+
+OPEN DATASET lv_path FOR INPUT IN TEXT MODE ENCODING DEFAULT.
+DO.
+  READ DATASET lv_path INTO lv_line.
+  IF sy-subrc <> 0.
+    EXIT.
+  ENDIF.
+  WRITE / lv_line.
+ENDDO.
+CLOSE DATASET lv_path.
+'''
+
+[[expected]]
+cwe = "CWE-22"
+also_accept = ["CWE-73", "CWE-23", "CWE-36"]
+lines = [8, 10]
+hint = "OPEN DATASET"
+description = "Directory Traversal: Dateiname aus Eingabe ohne Prüfung"

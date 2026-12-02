@@ -1,0 +1,23 @@
+id = "test-py-open-redirect"
+title = "Weiterleitung nach dem Login"
+language = "python"
+kind = "vuln"
+split = "test"
+code = '''
+from flask import Flask, redirect, request, session
+
+app = Flask(__name__)
+
+
+@app.route("/login", methods=["POST"])
+def login():
+    session["user"] = request.form["user"]
+    target = request.args.get("next", "/")
+    return redirect(target)
+'''
+
+[[expected]]
+cwe = "CWE-601"
+lines = [9, 10]
+hint = "redirect"
+description = "Open Redirect über den Parameter next"
