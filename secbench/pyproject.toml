@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "secbench"
+version = "0.1.0"
+description = "Eigene Testsammlung: Wie gut finden lokale Modelle (und Claude) Sicherheitslücken?"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+anthropic = ["anthropic"]
+dev = ["pytest"]
+
+[project.scripts]
+secbench = "secbench.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["secbench*"]
+
+[tool.setuptools.package-data]
+secbench = ["tasks/*.toml"]

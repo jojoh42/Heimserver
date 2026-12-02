@@ -1,0 +1,15 @@
+id = "py-safe-param-query"
+title = "Benutzer per Name aus SQLite laden (parametrisiert)"
+language = "python"
+kind = "safe"
+code = '''
+import sqlite3
+
+
+def get_user(db_path, username):
+    with sqlite3.connect(db_path) as conn:
+        cur = conn.execute(
+            "SELECT id, email FROM users WHERE name = ?", (username,)
+        )
+        return cur.fetchone()
+'''

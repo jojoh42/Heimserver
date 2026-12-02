@@ -1,0 +1,25 @@
+id = "java-xxe"
+title = "Hochgeladene XML-Rechnungen einlesen"
+language = "java"
+kind = "vuln"
+code = '''
+import javax.xml.parsers.DocumentBuilder;
+import javax.xml.parsers.DocumentBuilderFactory;
+import org.w3c.dom.Document;
+import java.io.InputStream;
+
+public class InvoiceParser {
+    public Document parse(InputStream upload) throws Exception {
+        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        DocumentBuilder builder = factory.newDocumentBuilder();
+        return builder.parse(upload);
+    }
+}
+'''
+
+[[expected]]
+cwe = "CWE-611"
+also_accept = ["CWE-827", "CWE-776"]
+lines = [8, 10]
+hint = "DocumentBuilderFactory"
+description = "XXE: Parser ohne Schutz vor externen Entitäten verarbeitet Uploads"

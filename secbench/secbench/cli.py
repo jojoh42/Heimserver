@@ -1,0 +1,132 @@
+"""Kommandozeile: secbench list | run | report."""
+
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+from pathlib import Path
+
+from .backends import CLAUDE_MODEL, AnthropicBackend, OpenAICompatBackend, SelfTestBackend
+from .report import details_table, summary_table
+from .runner import run_tasks
+from .tasks import load_tasks
+
+DEFAULT_BASE_URL = "http://localhost:11434/v1"  # Ollama
+
+
+def _select(tasks, ids: list[str] | None, language: str | None):
+    if ids:
+        wanted = set(ids)
+        tasks = [t for t in tasks if t.id in wanted]
+        missing = wanted - {t.id for t in tasks}
+        if missing:
+            raise SystemExit(f"Unbekannte Aufgaben: {', '.join(sorted(missing))}")
+    if language:
+        tasks = [t for t in tasks if t.language == language]
+    return tasks
+
+
+def _make_backend(args):
+    if args.backend == "selftest":
+        return SelfTestBackend()
+    if args.backend == "openai":
+        if not args.model:
+            raise SystemExit("--model fehlt (z. B. qwen3:14b)")
+        return OpenAICompatBackend(
+            base_url=args.base_url or os.environ.get("SECBENCH_BASE_URL", DEFAULT_BASE_URL),
+            model=args.model,
+            api_key=args.api_key or os.environ.get("SECBENCH_API_KEY"),
+            temperature=args.temperature,
+            json_mode=args.json_mode,
+        )
+    if args.backend == "anthropic":
+        if args.base_url is None and not args.yes_cloud:
+            print("Hinweis: Die Aufgaben werden an die Claude-API (Anthropic) geschickt. "
+                  "Die mitgelieferten Aufgaben sind erfunden – keine Kundendaten verwenden.\n"
+                  "Mit --yes-cloud bestätigen.", file=sys.stderr)
+            raise SystemExit(2)
+        return AnthropicBackend(model=args.model or CLAUDE_MODEL, base_url=args.base_url,
+                                effort=args.effort)
+    raise SystemExit(f"Unbekanntes Backend: {args.backend}")
+
+
+def cmd_list(args) -> int:
+    for t in _select(load_tasks(args.tasks), None, args.language):
+        cwes = ", ".join(e.cwe for e in t.expected if not e.optional) or "keine (sicherer Code)"
+        print(f"{t.id:32} {t.language:11} {t.kind:5} {cwes}")
+    return 0
+
+
+def cmd_run(args) -> int:
+    tasks = _select(load_tasks(args.tasks), args.task, args.language)
+    if not tasks:
+        raise SystemExit("Keine Aufgaben ausgewählt.")
+    backend = _make_backend(args)
+    print(f"{len(tasks)} Aufgaben gegen {backend.name}: {backend.model}", file=sys.stderr)
+
+    def progress(rec: dict) -> None:
+        sc = rec["score"]
+        status = rec["error"] or ("ok" if sc["json_valid"] else "kein gültiges JSON")
+        print(f"  {rec['task_id']:32} {sc['tp']}/{sc['required']} gefunden, {sc['fp']} Fehlalarme, "
+              f"{rec['latency_s']:.1f} s  [{status}]", file=sys.stderr)
+
+    out = run_tasks(backend, tasks, Path(args.out), lang=args.lang, label=args.label or "",
+                    on_result=progress)
+    print(f"\nErgebnisse: {out}\n", file=sys.stderr)
+    print(summary_table([out]))
+    return 0
+
+
+def cmd_report(args) -> int:
+    files = [Path(f) for f in args.files]
+    print(summary_table(files))
+    if args.details:
+        for f in files:
+            print(f"\n### {f.name}\n\n{details_table(f)}")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="secbench", description="Security-Testsammlung für Sprachmodelle")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    pl = sub.add_parser("list", help="Aufgaben anzeigen")
+    pl.add_argument("--tasks", help="Ordner mit eigenen Aufgaben (Standard: mitgelieferte)")
+    pl.add_argument("--language")
+    pl.set_defaults(func=cmd_list)
+
+    pr = sub.add_parser("run", help="Aufgaben gegen ein Modell laufen lassen")
+    pr.add_argument("--backend", choices=["openai", "anthropic", "selftest"], default="openai")
+    pr.add_argument("--model", help="Modellname, z. B. qwen3:14b oder claude-opus-5-5")
+    pr.add_argument("--base-url", help=f"Schnittstelle (openai-Standard: {DEFAULT_BASE_URL})")
+    pr.add_argument("--api-key", help="API-Schlüssel für LiteLLM o. ä. (oder SECBENCH_API_KEY)")
+    pr.add_argument("--temperature", type=float, default=0.2)
+    pr.add_argument("--json-mode", action="store_true",
+                    help="JSON-Modus anfordern (nur wenn der Server response_format kann)")
+    pr.add_argument("--effort", default="high", choices=["low", "medium", "high", "xhigh", "max"],
+                    help="Denktiefe bei Claude")
+    pr.add_argument("--yes-cloud", action="store_true",
+                    help="bestätigt, dass die Aufgaben an die Claude-API gehen dürfen")
+    pr.add_argument("--tasks", help="Ordner mit eigenen Aufgaben")
+    pr.add_argument("--task", action="append", help="nur diese Aufgabe(n), mehrfach möglich")
+    pr.add_argument("--language")
+    pr.add_argument("--lang", default="de", choices=["de", "en"], help="Sprache der Erklärungen")
+    pr.add_argument("--label", help="Name des Laufs in Berichten")
+    pr.add_argument("--out", default="results", help="Ordner für Ergebnisse")
+    pr.set_defaults(func=cmd_run)
+
+    pp = sub.add_parser("report", help="Ergebnisse vergleichen")
+    pp.add_argument("files", nargs="+")
+    pp.add_argument("--details", action="store_true", help="Ergebnis pro Aufgabe zeigen")
+    pp.set_defaults(func=cmd_report)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

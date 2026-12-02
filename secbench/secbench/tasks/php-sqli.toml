@@ -1,0 +1,19 @@
+id = "php-sqli"
+title = "Produktdetails im Shop"
+language = "php"
+kind = "vuln"
+code = '''
+<?php
+$conn = new mysqli("localhost", "app", getenv("DB_PASS"), "shop");
+$id = $_GET["id"];
+$result = $conn->query("SELECT name, price FROM products WHERE id = " . $id);
+while ($row = $result->fetch_assoc()) {
+    echo htmlspecialchars($row["name"]) . ": " . $row["price"] . "<br>";
+}
+'''
+
+[[expected]]
+cwe = "CWE-89"
+lines = [4, 4]
+hint = "query("
+description = "SQL-Injection durch Verketten von $_GET in die Abfrage"

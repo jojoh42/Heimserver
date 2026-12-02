@@ -1,0 +1,24 @@
+id = "abap-os-command"
+title = "Backup-Report für Verzeichnisse"
+language = "abap"
+kind = "vuln"
+code = '''
+REPORT z_run_backup.
+
+PARAMETERS p_dir TYPE c LENGTH 100 LOWER CASE.
+
+DATA lv_cmd TYPE c LENGTH 255.
+DATA lt_result TYPE STANDARD TABLE OF char255.
+
+CONCATENATE 'tar -czf /backup/archive.tgz' p_dir INTO lv_cmd SEPARATED BY space.
+
+CALL 'SYSTEM' ID 'COMMAND' FIELD lv_cmd
+               ID 'TAB'     FIELD lt_result.
+'''
+
+[[expected]]
+cwe = "CWE-78"
+also_accept = ["CWE-77"]
+lines = [8, 11]
+hint = "CALL 'SYSTEM'"
+description = "OS Command Injection über CALL 'SYSTEM' mit Benutzereingabe"

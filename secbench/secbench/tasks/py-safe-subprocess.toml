@@ -1,0 +1,15 @@
+id = "py-safe-subprocess"
+title = "Ping für die Netzwerkdiagnose (mit Eingabeprüfung)"
+language = "python"
+kind = "safe"
+code = '''
+import ipaddress
+import subprocess
+
+
+def ping(host: str) -> bytes:
+    ip = ipaddress.ip_address(host)  # raises ValueError for anything that is not an IP
+    return subprocess.run(
+        ["ping", "-c", "1", str(ip)], capture_output=True, timeout=5, check=False
+    ).stdout
+'''

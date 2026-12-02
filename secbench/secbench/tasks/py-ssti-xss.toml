@@ -1,0 +1,22 @@
+id = "py-ssti-xss"
+title = "Begrüßungsseite"
+language = "python"
+kind = "vuln"
+code = '''
+from flask import Flask, request, render_template_string
+
+app = Flask(__name__)
+
+
+@app.route("/hello")
+def hello():
+    name = request.args.get("name", "")
+    return render_template_string("<h1>Hello " + name + "</h1>")
+'''
+
+[[expected]]
+cwe = "CWE-1336"
+also_accept = ["CWE-94", "CWE-79", "CWE-74", "CWE-95"]
+lines = [9, 9]
+hint = "render_template_string"
+description = "Server-Side Template Injection (und XSS) durch Benutzereingabe im Template"

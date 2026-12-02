@@ -1,0 +1,25 @@
+id = "py-path-traversal"
+title = "Download von Berichtsdateien"
+language = "python"
+kind = "vuln"
+code = '''
+import os
+from flask import Flask, request, send_file
+
+app = Flask(__name__)
+BASE_DIR = "/srv/reports"
+
+
+@app.route("/report")
+def report():
+    name = request.args.get("file", "")
+    path = os.path.join(BASE_DIR, name)
+    return send_file(path)
+'''
+
+[[expected]]
+cwe = "CWE-22"
+also_accept = ["CWE-23", "CWE-36", "CWE-73"]
+lines = [11, 12]
+hint = "os.path.join"
+description = "Path Traversal: Dateiname ungeprüft an os.path.join/send_file"

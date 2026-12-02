@@ -1,0 +1,33 @@
+id = "abap-sqli-dynamic-where"
+title = "Kundensuche (Report)"
+language = "abap"
+kind = "vuln"
+code = '''
+REPORT z_customer_search.
+
+PARAMETERS p_name TYPE string LOWER CASE.
+
+DATA lt_customers TYPE STANDARD TABLE OF kna1.
+DATA lv_where TYPE string.
+
+lv_where = |NAME1 = '{ p_name }'|.
+
+SELECT * FROM kna1
+  INTO TABLE @lt_customers
+  WHERE (lv_where).
+'''
+
+[[expected]]
+cwe = "CWE-89"
+also_accept = ["CWE-943"]
+lines = [8, 12]
+hint = "lv_where"
+description = "SQL-Injection über dynamische WHERE-Bedingung aus Benutzereingabe"
+
+[[expected]]
+cwe = "CWE-862"
+also_accept = ["CWE-285", "CWE-284"]
+lines = [10, 12]
+hint = "SELECT"
+optional = true
+description = "Keine AUTHORITY-CHECK vor dem Lesen von Kundendaten (optional)"

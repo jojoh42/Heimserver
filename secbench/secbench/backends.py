@@ -1,0 +1,165 @@
+"""Anbindung an die Modelle.
+
+- ``openai``: jede OpenAI-kompatible Schnittstelle (Ollama, llama.cpp-Server, Strata, LiteLLM, vLLM).
+- ``anthropic``: Claude über die offizielle Anthropic-SDK. Mit ``--base-url`` lässt sich
+  auch ein Anthropic-kompatibler lokaler Server ansprechen (z. B. Strata ``/v1/messages``).
+- ``selftest``: antwortet immer perfekt – zum Prüfen der Installation, ganz ohne Modell.
+
+Achtung Datenschutz: ``anthropic`` ohne ``--base-url`` schickt den Code an Anthropic.
+Die mitgelieferten Aufgaben sind erfunden; eigene Aufgaben mit Kundencode nur lokal testen.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+
+from .prompts import SYSTEM_PROMPT
+from .tasks import Task
+
+CLAUDE_MODEL = "claude-opus-5-5"
+FALLBACK_BETA = "server-side-fallback-2026-07-01"
+
+
+@dataclass
+class Reply:
+    text: str
+    latency_s: float
+    output_tokens: int = 0
+    input_tokens: int = 0
+    model: str = ""
+    error: str = ""
+
+
+class OpenAICompatBackend:
+    name = "openai"
+
+    def __init__(self, base_url: str, model: str, api_key: str | None = None,
+                 temperature: float = 0.2, max_tokens: int = 4096, timeout: float = 900.0,
+                 json_mode: bool = False):
+        self.base_url = base_url.rstrip("/")
+        self.model = model
+        self.api_key = api_key
+        self.temperature = temperature
+        self.max_tokens = max_tokens
+        self.timeout = timeout
+        self.json_mode = json_mode
+
+    def build_body(self, user_prompt: str) -> dict:
+        body = {
+            "model": self.model,
+            "messages": [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": user_prompt},
+            ],
+            "temperature": self.temperature,
+            "max_tokens": self.max_tokens,
+        }
+        if self.json_mode:
+            body["response_format"] = {"type": "json_object"}
+        return body
+
+    def complete(self, task: Task, user_prompt: str) -> Reply:
+        headers = {"Content-Type": "application/json"}
+        if self.api_key:
+            headers["Authorization"] = f"Bearer {self.api_key}"
+        req = urllib.request.Request(
+            f"{self.base_url}/chat/completions",
+            data=json.dumps(self.build_body(user_prompt)).encode(),
+            headers=headers,
+            method="POST",
+        )
+        start = time.monotonic()
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                data = json.loads(resp.read().decode())
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode(errors="replace")[:300]
+            return Reply("", time.monotonic() - start, error=f"HTTP {e.code}: {detail}")
+        except (urllib.error.URLError, TimeoutError, OSError) as e:
+            return Reply("", time.monotonic() - start, error=f"Verbindungsfehler: {e}")
+        latency = time.monotonic() - start
+        try:
+            text = data["choices"][0]["message"].get("content") or ""
+        except (KeyError, IndexError, TypeError):
+            return Reply("", latency, error=f"unerwartete Antwort: {str(data)[:300]}")
+        usage = data.get("usage") or {}
+        return Reply(text, latency,
+                     output_tokens=int(usage.get("completion_tokens") or 0),
+                     input_tokens=int(usage.get("prompt_tokens") or 0),
+                     model=str(data.get("model", self.model)))
+
+
+class AnthropicBackend:
+    name = "anthropic"
+
+    def __init__(self, model: str = CLAUDE_MODEL, base_url: str | None = None,
+                 effort: str = "high", max_tokens: int = 16000):
+        self.model = model
+        self.base_url = base_url
+        self.effort = effort
+        self.max_tokens = max_tokens
+
+    @property
+    def is_anthropic_api(self) -> bool:
+        return self.base_url is None
+
+    def build_request(self, user_prompt: str) -> dict:
+        kwargs = {
+            "model": self.model,
+            "max_tokens": self.max_tokens,
+            "system": SYSTEM_PROMPT,
+            "messages": [{"role": "user", "content": user_prompt}],
+        }
+        if self.is_anthropic_api:
+            # Nur bei der echten Claude-API: Denken mit einstellbarer Tiefe und
+            # serverseitiges Fallback, falls eine Anfrage abgelehnt wird.
+            kwargs.update(
+                betas=[FALLBACK_BETA],
+                fallbacks="default",
+                thinking={"type": "adaptive"},
+                output_config={"effort": self.effort},
+            )
+        return kwargs
+
+    def complete(self, task: Task, user_prompt: str) -> Reply:
+        import anthropic  # erst hier, damit secbench auch ohne SDK läuft
+
+        client = anthropic.Anthropic(base_url=self.base_url) if self.base_url else anthropic.Anthropic()
+        kwargs = self.build_request(user_prompt)
+        start = time.monotonic()
+        try:
+            if self.is_anthropic_api:
+                response = client.beta.messages.create(**kwargs)
+            else:
+                response = client.messages.create(**kwargs)
+        except anthropic.APIStatusError as e:
+            return Reply("", time.monotonic() - start, error=f"API-Fehler {e.status_code}: {e.message}")
+        except anthropic.APIConnectionError as e:
+            return Reply("", time.monotonic() - start, error=f"Verbindungsfehler: {e}")
+        latency = time.monotonic() - start
+        if response.stop_reason == "refusal":
+            category = getattr(getattr(response, "stop_details", None), "category", None)
+            return Reply("", latency, model=response.model, error=f"abgelehnt (Kategorie: {category})")
+        text = "".join(b.text for b in response.content if getattr(b, "type", "") == "text")
+        usage = response.usage
+        return Reply(text, latency,
+                     output_tokens=int(getattr(usage, "output_tokens", 0) or 0),
+                     input_tokens=int(getattr(usage, "input_tokens", 0) or 0),
+                     model=response.model)
+
+
+class SelfTestBackend:
+    """Kennt die Lösungen und antwortet perfekt – prüft Installation und Bewertung."""
+
+    name = "selftest"
+    model = "selftest"
+
+    def complete(self, task: Task, user_prompt: str) -> Reply:
+        findings = [{"cwe": e.cwe, "line": e.lines[0], "severity": "high",
+                     "title": e.description or e.cwe, "explanation": "Selbsttest"}
+                    for e in task.expected if not e.optional]
+        return Reply(json.dumps({"findings": findings}), latency_s=0.0, model="selftest")

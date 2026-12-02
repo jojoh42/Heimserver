@@ -1,0 +1,23 @@
+id = "py-ssrf"
+title = "Link-Vorschau für Chat-Nachrichten"
+language = "python"
+kind = "vuln"
+code = '''
+import requests
+from flask import Flask, request
+
+app = Flask(__name__)
+
+
+@app.route("/preview")
+def preview():
+    url = request.args.get("url")
+    resp = requests.get(url, timeout=5)
+    return resp.text[:500]
+'''
+
+[[expected]]
+cwe = "CWE-918"
+lines = [10, 10]
+hint = "requests.get"
+description = "Server-Side Request Forgery: beliebige URL wird vom Server abgerufen"

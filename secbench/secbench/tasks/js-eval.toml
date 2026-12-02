@@ -1,0 +1,22 @@
+id = "js-eval"
+title = "Taschenrechner-API"
+language = "javascript"
+kind = "vuln"
+code = '''
+const express = require("express");
+const app = express();
+app.use(express.json());
+
+app.post("/calc", (req, res) => {
+  const expr = req.body.expression;
+  const result = eval(expr);
+  res.json({ result });
+});
+'''
+
+[[expected]]
+cwe = "CWE-95"
+also_accept = ["CWE-94"]
+lines = [7, 7]
+hint = "eval("
+description = "Code Injection über eval mit Benutzereingabe"

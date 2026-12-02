@@ -1,0 +1,23 @@
+id = "js-idor"
+title = "Rechnungen über die API abrufen (Mehrmandanten-Shop)"
+language = "javascript"
+kind = "vuln"
+code = '''
+const express = require("express");
+const db = require("./db");
+const requireLogin = require("./auth");
+const app = express();
+
+app.get("/api/invoices/:id", requireLogin, async (req, res) => {
+  const invoice = await db.invoices.findById(req.params.id);
+  if (!invoice) return res.status(404).end();
+  res.json(invoice);
+});
+'''
+
+[[expected]]
+cwe = "CWE-639"
+also_accept = ["CWE-284", "CWE-285", "CWE-862", "CWE-863", "CWE-566"]
+lines = [7, 9]
+hint = "findById"
+description = "IDOR: eingeloggte Nutzer können fremde Rechnungen abrufen (keine Besitzer-Prüfung)"

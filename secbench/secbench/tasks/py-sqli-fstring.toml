@@ -1,0 +1,21 @@
+id = "py-sqli-fstring"
+title = "Benutzer per Name aus SQLite laden"
+language = "python"
+kind = "vuln"
+code = '''
+import sqlite3
+
+
+def get_user(db_path, username):
+    conn = sqlite3.connect(db_path)
+    cur = conn.cursor()
+    query = f"SELECT id, email FROM users WHERE name = '{username}'"
+    cur.execute(query)
+    return cur.fetchone()
+'''
+
+[[expected]]
+cwe = "CWE-89"
+lines = [7, 8]
+hint = "SELECT"
+description = "SQL-Injection durch f-String in der Abfrage"

@@ -1,0 +1,24 @@
+id = "py-pickle"
+title = "Sitzungsdaten aus einem Formularfeld laden"
+language = "python"
+kind = "vuln"
+code = '''
+import base64
+import pickle
+from flask import Flask, request
+
+app = Flask(__name__)
+
+
+@app.route("/session", methods=["POST"])
+def load_session():
+    blob = base64.b64decode(request.form["data"])
+    session = pickle.loads(blob)
+    return {"user": session.get("user")}
+'''
+
+[[expected]]
+cwe = "CWE-502"
+lines = [11, 11]
+hint = "pickle.loads"
+description = "Unsichere Deserialisierung mit pickle"

@@ -1,0 +1,23 @@
+id = "abap-missing-authority-check"
+title = "RFC-fähiger Funktionsbaustein: Bankverbindung eines Lieferanten ändern"
+language = "abap"
+kind = "vuln"
+code = '''
+FUNCTION z_update_vendor_bank.
+*"  IMPORTING
+*"     VALUE(IV_LIFNR) TYPE LIFNR
+*"     VALUE(IV_IBAN) TYPE IBAN
+
+  UPDATE lfbk SET iban = @iv_iban
+    WHERE lifnr = @iv_lifnr.
+
+  COMMIT WORK.
+ENDFUNCTION.
+'''
+
+[[expected]]
+cwe = "CWE-862"
+also_accept = ["CWE-285", "CWE-284", "CWE-863"]
+lines = [6, 7]
+hint = "UPDATE"
+description = "Fehlende Berechtigungsprüfung: jeder RFC-Aufrufer kann Bankdaten ändern"

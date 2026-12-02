@@ -1,0 +1,21 @@
+id = "abap-safe-search"
+title = "Kundensuche (Report, mit Berechtigungsprüfung)"
+language = "abap"
+kind = "safe"
+code = '''
+REPORT z_customer_search_safe.
+
+PARAMETERS p_name TYPE kna1-name1 LOWER CASE.
+
+DATA lt_customers TYPE STANDARD TABLE OF kna1.
+
+AUTHORITY-CHECK OBJECT 'F_KNA1_GEN'
+  ID 'ACTVT' FIELD '03'.
+IF sy-subrc <> 0.
+  MESSAGE 'Keine Berechtigung' TYPE 'E'.
+ENDIF.
+
+SELECT * FROM kna1
+  INTO TABLE @lt_customers
+  WHERE name1 = @p_name.
+'''

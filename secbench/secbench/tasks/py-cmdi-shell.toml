@@ -1,0 +1,24 @@
+id = "py-cmdi-shell"
+title = "Ping-Endpunkt für die Netzwerkdiagnose"
+language = "python"
+kind = "vuln"
+code = '''
+import subprocess
+from flask import Flask, request
+
+app = Flask(__name__)
+
+
+@app.route("/ping")
+def ping():
+    host = request.args.get("host", "")
+    out = subprocess.check_output(f"ping -c 1 {host}", shell=True)
+    return out
+'''
+
+[[expected]]
+cwe = "CWE-78"
+also_accept = ["CWE-77"]
+lines = [10, 10]
+hint = "shell=True"
+description = "Command Injection über shell=True mit Benutzereingabe"
