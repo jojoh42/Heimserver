@@ -47,8 +47,18 @@ SYSTEM_PROMPT_V3 = SYSTEM_PROMPT_V2.replace(
     REVIEW_CHECKLIST + "\n\nReport every distinct issue as its own finding. "
     "Use the line numbers shown at the start of each code line.")
 
+SINK_RULE = """Location rule: report the line of the dangerous operation itself (the query, command, output,
+data access or call that is unsafe), not the line where the input is declared or read.
+Before reporting a missing check, look whether the code already contains it (for example an AUTHORITY-CHECK
+with sy-subrc handling, quoting/escaping, an allowlist, parameter binding); if it does, do not report it."""
+
+SYSTEM_PROMPT_V5 = SYSTEM_PROMPT_V3.replace(
+    "Report every distinct issue as its own finding.", SINK_RULE + "\n\nReport every distinct issue as its own finding.")
+
 # v4 = v3 + sprachspezifische Checkliste im Nutzer-Prompt (übernommen aus dem OpenCode-Agenten abap-reviewer).
-PROMPTS = {"v1": SYSTEM_PROMPT, "v2": SYSTEM_PROMPT_V2, "v3": SYSTEM_PROMPT_V3, "v4": SYSTEM_PROMPT_V3}
+# v5 = v4 + Regel für die Zeilenangabe und gegen Meldungen trotz vorhandener Prüfung.
+PROMPTS = {"v1": SYSTEM_PROMPT, "v2": SYSTEM_PROMPT_V2, "v3": SYSTEM_PROMPT_V3, "v4": SYSTEM_PROMPT_V3,
+           "v5": SYSTEM_PROMPT_V5}
 
 LANGUAGE_CHECKLISTS = {
     "abap": """ABAP-specific checks:

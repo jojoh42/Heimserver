@@ -149,7 +149,7 @@ def run_verify(backend, task: Task, lang: str, cwe_list: bool = False, system: s
 def run(strategy: str, backend, task: Task, lang: str = "de", samples: int = 3,
         cwe_list: bool = False, prompt: str = "v1", cwe_fix: bool = False) -> Outcome:
     system = PROMPTS[prompt]
-    _LANG_CHECKLIST.set(prompt == "v4")
+    _LANG_CHECKLIST.set(prompt in ("v4", "v5"))
     if strategy == "direct":
         out = run_direct(backend, task, lang, cwe_list, system)
     elif strategy == "sast":
