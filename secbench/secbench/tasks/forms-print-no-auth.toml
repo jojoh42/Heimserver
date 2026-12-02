@@ -1,0 +1,31 @@
+id = "forms-print-no-auth"
+title = "Druckprogramm für die Gehaltsabrechnung (Adobe Form)"
+language = "abap"
+domain = "forms"
+kind = "vuln"
+code = '''
+REPORT z_print_payslip.
+
+PARAMETERS p_pernr TYPE pernr_d.
+
+DATA lv_fm_name TYPE rs38l_fnam.
+DATA ls_payslip TYPE zpayslip.
+
+SELECT SINGLE * FROM zpayslip_data
+  WHERE pernr = @p_pernr
+  INTO CORRESPONDING FIELDS OF @ls_payslip.
+
+CALL FUNCTION 'FP_FUNCTION_MODULE_NAME'
+  EXPORTING i_name     = 'Z_PAYSLIP_FORM'
+  IMPORTING e_funcname = lv_fm_name.
+
+CALL FUNCTION lv_fm_name
+  EXPORTING is_payslip = ls_payslip.
+'''
+
+[[expected]]
+cwe = "CWE-862"
+also_accept = ["CWE-639", "CWE-285", "CWE-284", "CWE-863", "CWE-200"]
+lines = [8, 10]
+hint = "SELECT"
+description = "Gehaltsabrechnung beliebiger Personalnummern ohne Berechtigungsprüfung druckbar"

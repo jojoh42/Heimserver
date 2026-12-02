@@ -1,0 +1,27 @@
+id = "ui5-xss-html"
+title = "UI5-Controller: Kommentare anzeigen"
+language = "javascript"
+domain = "ui5"
+kind = "vuln"
+code = '''
+sap.ui.define([
+  "sap/ui/core/mvc/Controller",
+  "sap/ui/core/HTML"
+], function (Controller, HTML) {
+  "use strict";
+  return Controller.extend("z.app.controller.Detail", {
+    onCommentLoaded: function (oComment) {
+      var oHtml = new HTML({
+        content: "<div class='comment'>" + oComment.text + "</div>"
+      });
+      this.byId("commentBox").addItem(oHtml);
+    }
+  });
+});
+'''
+
+[[expected]]
+cwe = "CWE-79"
+lines = [8, 9]
+hint = "content:"
+description = "XSS: Kommentartext ungeschützt in sap.ui.core.HTML"

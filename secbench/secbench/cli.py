@@ -18,7 +18,11 @@ from .tasks import load_tasks
 DEFAULT_BASE_URL = "http://localhost:11434/v1"  # Ollama
 
 
-def _select(tasks, ids: list[str] | None, language: str | None, split: str = "all"):
+def _select(tasks, ids: list[str] | None, language: str | None, split: str = "all", domain: str | None = None):
+    if domain == "sap":
+        tasks = [t for t in tasks if t.domain]
+    elif domain:
+        tasks = [t for t in tasks if t.domain == domain]
     if split != "all":
         tasks = [t for t in tasks if t.split == split]
     if ids:
@@ -57,14 +61,14 @@ def _make_backend(args):
 
 
 def cmd_list(args) -> int:
-    for t in _select(load_tasks(args.tasks), None, args.language, args.split):
+    for t in _select(load_tasks(args.tasks), None, args.language, args.split, args.domain):
         cwes = ", ".join(e.cwe for e in t.expected if not e.optional) or "keine (sicherer Code)"
-        print(f"{t.id:32} {t.language:11} {t.kind:5} {t.split:5} {cwes}")
+        print(f"{t.id:32} {t.language:11} {t.domain:6} {t.kind:5} {t.split:5} {cwes}")
     return 0
 
 
 def cmd_run(args) -> int:
-    tasks = _select(load_tasks(args.tasks), args.task, args.language, args.split)
+    tasks = _select(load_tasks(args.tasks), args.task, args.language, args.split, args.domain)
     if not tasks:
         raise SystemExit("Keine Aufgaben ausgewählt.")
     backend = _make_backend(args)
@@ -120,7 +124,8 @@ def cmd_rescore(args) -> int:
 
 def cmd_report(args) -> int:
     files = [Path(f) for f in args.files]
-    print(summary_table(files, language=args.language, split=args.split, common=args.common))
+    print(summary_table(files, language=args.language, split=args.split, common=args.common,
+                        domain=args.domain))
     if args.details:
         for f in files:
             print(f"\n### {f.name}\n\n{details_table(f)}")
@@ -135,6 +140,7 @@ def build_parser() -> argparse.ArgumentParser:
     pl.add_argument("--tasks", help="Ordner mit eigenen Aufgaben (Standard: mitgelieferte)")
     pl.add_argument("--language")
     pl.add_argument("--split", choices=["all", "train", "test"], default="all")
+    pl.add_argument("--domain", help="SAP-Bereich oder sap für alle")
     pl.set_defaults(func=cmd_list)
 
     pr = sub.add_parser("run", help="Aufgaben gegen ein Modell laufen lassen")
@@ -152,6 +158,7 @@ def build_parser() -> argparse.ArgumentParser:
     pr.add_argument("--tasks", help="Ordner mit eigenen Aufgaben")
     pr.add_argument("--task", action="append", help="nur diese Aufgabe(n), mehrfach möglich")
     pr.add_argument("--language")
+    pr.add_argument("--domain", help="SAP-Bereich: abap, rap, cap, ui5, cpi, forms – oder sap für alle")
     pr.add_argument("--lang", default="de", choices=["de", "en"], help="Sprache der Erklärungen")
     pr.add_argument("--strategy", choices=STRATEGIES, default="direct",
                     help="direct | sast (Werkzeug-Hinweise) | vote (Mehrheit aus --samples Antworten) "
@@ -180,6 +187,7 @@ def build_parser() -> argparse.ArgumentParser:
     pp.add_argument("--language", help="nur Aufgaben dieser Sprache, z. B. abap")
     pp.add_argument("--split", choices=["train", "test"], help="nur Trainings- oder Testaufgaben")
     pp.add_argument("--common", action="store_true", help="nur Aufgaben, die in allen Läufen vorkommen")
+    pp.add_argument("--domain", help="SAP-Bereich: abap, rap, cap, ui5, cpi, forms – oder sap für alle")
     pp.set_defaults(func=cmd_report)
     return p
 

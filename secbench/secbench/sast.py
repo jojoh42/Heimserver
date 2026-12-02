@@ -20,7 +20,8 @@ from pathlib import Path
 
 from .tasks import Task
 
-EXTENSIONS = {"python": ".py", "javascript": ".js", "php": ".php", "java": ".java", "abap": ".abap"}
+EXTENSIONS = {"python": ".py", "javascript": ".js", "php": ".php", "java": ".java", "abap": ".abap",
+              "cds": ".cds", "groovy": ".groovy", "xml": ".xml"}
 
 
 @dataclass(frozen=True)

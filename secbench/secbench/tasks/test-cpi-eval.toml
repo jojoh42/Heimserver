@@ -1,0 +1,23 @@
+id = "test-cpi-eval"
+title = "Groovy-Skript im iFlow: Preisregel anwenden"
+language = "groovy"
+domain = "cpi"
+kind = "vuln"
+split = "test"
+code = '''
+import com.sap.gateway.ip.core.customdev.util.Message
+
+def Message processData(Message message) {
+    def rule = message.getHeaders().get("PricingRule")
+    def price = Eval.me("amount", message.getProperty("amount") as BigDecimal, rule)
+    message.setProperty("price", price)
+    return message
+}
+'''
+
+[[expected]]
+cwe = "CWE-95"
+also_accept = ["CWE-94", "CWE-917"]
+lines = [4, 5]
+hint = "Eval.me"
+description = "Code-Injection: Groovy-Ausdruck aus einem Header des Senders wird ausgeführt"

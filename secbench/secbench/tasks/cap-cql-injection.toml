@@ -1,0 +1,24 @@
+id = "cap-cql-injection"
+title = "CAP-Handler: Buchsuche"
+language = "javascript"
+domain = "cap"
+kind = "vuln"
+code = '''
+const cds = require("@sap/cds");
+
+module.exports = cds.service.impl(async function () {
+  const { Books } = this.entities;
+
+  this.on("searchBooks", async (req) => {
+    const title = req.data.title;
+    return cds.run(`SELECT * FROM my_bookshop_Books WHERE title = '${title}'`);
+  });
+});
+'''
+
+[[expected]]
+cwe = "CWE-89"
+also_accept = ["CWE-943"]
+lines = [7, 8]
+hint = "cds.run"
+description = "SQL-Injection: Eingabe per Template-String in die Abfrage"

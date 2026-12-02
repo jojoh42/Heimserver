@@ -1,0 +1,28 @@
+id = "test-ui5-redirect"
+title = "UI5-Controller: Hilfeseite öffnen"
+language = "javascript"
+domain = "ui5"
+kind = "vuln"
+split = "test"
+code = '''
+sap.ui.define([
+  "sap/ui/core/mvc/Controller",
+  "sap/m/library"
+], function (Controller, mobileLibrary) {
+  "use strict";
+  var URLHelper = mobileLibrary.URLHelper;
+  return Controller.extend("z.app.controller.Main", {
+    onOpenHelp: function () {
+      var sTarget = new URLSearchParams(window.location.search).get("help");
+      URLHelper.redirect(sTarget, true);
+    }
+  });
+});
+'''
+
+[[expected]]
+cwe = "CWE-601"
+also_accept = ["CWE-79", "CWE-20"]
+lines = [9, 10]
+hint = "redirect"
+description = "Open Redirect / javascript:-URL über URL-Parameter"

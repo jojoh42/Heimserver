@@ -11,8 +11,13 @@ def _pct(x: float) -> str:
     return f"{x * 100:.0f} %"
 
 
-def _filter(recs: list[dict], language: str | None, split: str | None, ids: set[str] | None) -> list[dict]:
+def _filter(recs: list[dict], language: str | None, split: str | None, ids: set[str] | None,
+            domain: str | None = None) -> list[dict]:
     out = recs
+    if domain == "sap":
+        out = [r for r in out if r.get("domain") or r.get("language") == "abap"]
+    elif domain:
+        out = [r for r in out if (r.get("domain") or ("abap" if r.get("language") == "abap" else "")) == domain]
     if language:
         out = [r for r in out if r.get("language") == language]
     if split:
@@ -23,8 +28,8 @@ def _filter(recs: list[dict], language: str | None, split: str | None, ids: set[
 
 
 def summary_table(files: list[Path], language: str | None = None, split: str | None = None,
-                  common: bool = False) -> str:
-    loaded = {f: _filter(load_results(f), language, split, None) for f in files}
+                  common: bool = False, domain: str | None = None) -> str:
+    loaded = {f: _filter(load_results(f), language, split, None, domain) for f in files}
     ids = None
     if common and loaded:
         sets = [{r["task_id"] for r in recs} for recs in loaded.values() if recs]

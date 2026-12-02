@@ -1,0 +1,24 @@
+id = "rap-cds-no-access-control"
+title = "CDS-View für eine RAP-App: Mitarbeiter mit Gehalt"
+language = "cds"
+domain = "rap"
+kind = "vuln"
+code = '''
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: 'Mitarbeiter mit Gehalt'
+define view entity ZI_EmployeeSalary
+  as select from pa0008
+{
+  key pernr as EmployeeId,
+      begda as ValidFrom,
+      bet01 as BaseSalary,
+      waers as Currency
+}
+'''
+
+[[expected]]
+cwe = "CWE-862"
+also_accept = ["CWE-284", "CWE-285", "CWE-200", "CWE-863"]
+lines = [1, 1]
+hint = "#NOT_REQUIRED"
+description = "Gehaltsdaten ohne Zugriffskontrolle (keine DCL-Rolle)"

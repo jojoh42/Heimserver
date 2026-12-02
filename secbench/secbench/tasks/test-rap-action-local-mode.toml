@@ -1,0 +1,29 @@
+id = "test-rap-action-local-mode"
+title = "RAP-Aktion: Reise genehmigen"
+language = "abap"
+domain = "rap"
+kind = "vuln"
+split = "test"
+code = '''
+CLASS lhc_travel IMPLEMENTATION.
+  METHOD approve_travel.
+    MODIFY ENTITIES OF zi_travel IN LOCAL MODE
+      ENTITY Travel
+        UPDATE FIELDS ( OverallStatus )
+        WITH VALUE #( FOR key IN keys
+                      ( %tky          = key-%tky
+                        OverallStatus = 'A' ) ).
+  ENDMETHOD.
+
+  METHOD get_global_authorizations.
+    result-%action-approve_travel = if_abap_behv=>auth-allowed.
+  ENDMETHOD.
+ENDCLASS.
+'''
+
+[[expected]]
+cwe = "CWE-862"
+also_accept = ["CWE-863", "CWE-285", "CWE-284"]
+lines = [3, 12]
+hint = "auth-allowed"
+description = "Genehmigen-Aktion für jeden erlaubt, Änderung im LOCAL MODE ohne Prüfung"

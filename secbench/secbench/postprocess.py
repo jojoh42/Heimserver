@@ -51,6 +51,8 @@ CLASSES: list[tuple[str, tuple[str, ...]]] = [
     ("CWE-327", ("broken crypto", "risky crypto", "schwache verschlüsselung", "unsicherer algorithmus")),
     ("CWE-434", ("file upload", "datei-upload", "dateiupload")),
     ("CWE-208", ("timing", "konstanter zeit", "constant time", "constant-time")),
+    ("CWE-532", ("sensitive information in log", "sensible daten im log", "message processing log",
+                 "logging of sensitive", "protokollierung sensibler", "log file", "logdatei")),
 ]
 
 # Welche CWE-Nummern gelten für eine Klasse als „passend“ (dann wird nichts geändert).

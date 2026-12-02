@@ -1,0 +1,16 @@
+id = "cap-safe-query"
+title = "CAP-Handler: Buchsuche (Objekt-Syntax)"
+language = "javascript"
+domain = "cap"
+kind = "safe"
+code = '''
+const cds = require("@sap/cds");
+
+module.exports = cds.service.impl(async function () {
+  const { Books } = this.entities;
+
+  this.on("searchBooks", async (req) => {
+    return SELECT.from(Books).where({ title: req.data.title });
+  });
+});
+'''

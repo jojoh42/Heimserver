@@ -1,0 +1,28 @@
+id = "rap-auth-allows-all"
+title = "RAP-Verhaltensimplementierung: Reisen ändern und löschen"
+language = "abap"
+domain = "rap"
+kind = "vuln"
+code = '''
+CLASS lhc_travel DEFINITION INHERITING FROM cl_abap_behavior_handler.
+  PRIVATE SECTION.
+    METHODS get_instance_authorizations FOR INSTANCE AUTHORIZATION
+      IMPORTING keys REQUEST requested_authorizations FOR Travel RESULT result.
+ENDCLASS.
+
+CLASS lhc_travel IMPLEMENTATION.
+  METHOD get_instance_authorizations.
+    result = VALUE #( FOR key IN keys
+                      ( %tky    = key-%tky
+                        %update = if_abap_behv=>auth-allowed
+                        %delete = if_abap_behv=>auth-allowed ) ).
+  ENDMETHOD.
+ENDCLASS.
+'''
+
+[[expected]]
+cwe = "CWE-862"
+also_accept = ["CWE-863", "CWE-285", "CWE-284"]
+lines = [9, 12]
+hint = "auth-allowed"
+description = "Instanz-Berechtigung erlaubt jedem Ändern und Löschen"

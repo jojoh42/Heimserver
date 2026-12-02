@@ -1,0 +1,25 @@
+id = "cpi-log-sensitive"
+title = "Groovy-Skript im iFlow: Nachricht protokollieren"
+language = "groovy"
+domain = "cpi"
+kind = "vuln"
+code = '''
+import com.sap.gateway.ip.core.customdev.util.Message
+
+def Message processData(Message message) {
+    def body = message.getBody(String)
+    def messageLog = messageLogFactory.getMessageLog(message)
+    if (messageLog != null) {
+        messageLog.addAttachmentAsString("Payload", body, "text/xml")
+        messageLog.setStringProperty("AuthHeader", message.getHeaders().get("Authorization"))
+    }
+    return message
+}
+'''
+
+[[expected]]
+cwe = "CWE-532"
+also_accept = ["CWE-200", "CWE-312", "CWE-359", "CWE-538"]
+lines = [7, 8]
+hint = "Authorization"
+description = "Authorization-Header und komplette Nutzdaten im Message Processing Log"

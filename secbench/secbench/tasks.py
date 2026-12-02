@@ -39,6 +39,7 @@ class Task:
     expected: tuple[Expected, ...] = field(default_factory=tuple)
     source: str = ""
     split: str = "train"     # "train" = zum Verbessern, "test" = zurückgehalten zur Kontrolle
+    domain: str = ""         # SAP-Bereich: abap, rap, cap, ui5, cpi, forms (leer = allgemein)
 
     @property
     def code_lines(self) -> list[str]:
@@ -70,6 +71,7 @@ def _parse(data: dict, source: str) -> Task:
         expected=expected,
         source=source,
         split=data.get("split", "train"),
+        domain=data.get("domain") or ("abap" if data["language"] == "abap" else ""),
     )
     validate(task)
     return task

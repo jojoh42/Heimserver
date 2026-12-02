@@ -1,0 +1,35 @@
+id = "test-forms-pdf-path"
+title = "Report: Rechnungs-PDF (Adobe Form) ablegen"
+language = "abap"
+domain = "forms"
+kind = "vuln"
+split = "test"
+code = '''
+REPORT z_store_invoice_pdf.
+
+PARAMETERS p_vbeln TYPE vbeln_vf.
+PARAMETERS p_path  TYPE string LOWER CASE.
+
+DATA lv_pdf TYPE xstring.
+
+PERFORM render_invoice USING p_vbeln CHANGING lv_pdf.
+
+OPEN DATASET p_path FOR OUTPUT IN BINARY MODE.
+TRANSFER lv_pdf TO p_path.
+CLOSE DATASET p_path.
+'''
+
+[[expected]]
+cwe = "CWE-22"
+also_accept = ["CWE-73", "CWE-23", "CWE-36"]
+lines = [10, 11]
+hint = "OPEN DATASET"
+description = "Dateipfad für das PDF frei wählbar (Directory Traversal / beliebiges Schreiben)"
+
+[[expected]]
+cwe = "CWE-862"
+also_accept = ["CWE-639", "CWE-285", "CWE-284"]
+lines = [3, 8]
+hint = "PERFORM"
+optional = true
+description = "Keine Berechtigungsprüfung für die Rechnung (optional)"

@@ -1,0 +1,20 @@
+id = "cap-no-auth"
+title = "CAP-Service für die Personalabteilung"
+language = "cds"
+domain = "cap"
+kind = "vuln"
+code = '''
+using { sap.hr as hr } from '../db/schema';
+
+service HRService {
+  entity Employees as projection on hr.Employees;
+  entity Salaries  as projection on hr.Salaries;
+}
+'''
+
+[[expected]]
+cwe = "CWE-862"
+also_accept = ["CWE-284", "CWE-285", "CWE-306", "CWE-863"]
+lines = [3, 5]
+hint = "service HRService"
+description = "Service ohne @requires/@restrict – Gehälter für jeden abrufbar"

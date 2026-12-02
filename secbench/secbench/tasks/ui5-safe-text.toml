@@ -1,0 +1,19 @@
+id = "ui5-safe-text"
+title = "UI5-Controller: Kommentare anzeigen (als Text)"
+language = "javascript"
+domain = "ui5"
+kind = "safe"
+code = '''
+sap.ui.define([
+  "sap/ui/core/mvc/Controller",
+  "sap/m/Text"
+], function (Controller, Text) {
+  "use strict";
+  return Controller.extend("z.app.controller.Detail", {
+    onCommentLoaded: function (oComment) {
+      var oText = new Text({ text: oComment.text });
+      this.byId("commentBox").addItem(oText);
+    }
+  });
+});
+'''

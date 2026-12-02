@@ -53,6 +53,7 @@ def run_tasks(backend: Backend, tasks: list[Task], out_dir: Path, lang: str = "d
                 "backend": backend.name,
                 "strategy": describe(strategy, cwe_list, prompt, cwe_fix),
                 "split": task.split,
+                "domain": task.domain,
                 "model": outcome.model or backend.model,
                 "task_id": task.id,
                 "language": task.language,

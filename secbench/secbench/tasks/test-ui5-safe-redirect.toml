@@ -1,0 +1,24 @@
+id = "test-ui5-safe-redirect"
+title = "UI5-Controller: Hilfeseite öffnen (Freigabeliste)"
+language = "javascript"
+domain = "ui5"
+kind = "safe"
+split = "test"
+code = '''
+sap.ui.define([
+  "sap/ui/core/mvc/Controller",
+  "sap/m/library"
+], function (Controller, mobileLibrary) {
+  "use strict";
+  var URLHelper = mobileLibrary.URLHelper;
+  var ALLOWED = ["/help/start.html", "/help/faq.html"];
+  return Controller.extend("z.app.controller.Main", {
+    onOpenHelp: function () {
+      var sTarget = new URLSearchParams(window.location.search).get("help");
+      if (ALLOWED.indexOf(sTarget) !== -1) {
+        URLHelper.redirect(sTarget, true);
+      }
+    }
+  });
+});
+'''
