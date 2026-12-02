@@ -7,13 +7,29 @@ noch für die schwersten Aufgaben (ohne Kundendaten) nutzen.
 | Ordner | Inhalt |
 |---|---|
 | [`docs/plan.md`](docs/plan.md) | Hardware-Stufen, Software, Modelle, Fahrplan |
-| [`secbench/`](secbench/) | Testsammlung: misst, wie gut lokale Modelle und Claude Sicherheitslücken finden |
+| [`docs/opencode.md`](docs/opencode.md) | OpenCode als lokaler Claude-Code-Ersatz einrichten |
+| [`docs/auswertung.md`](docs/auswertung.md) | Messergebnisse: Was bringen welche Hebel? |
+| [`secbench/`](secbench/) | Testsammlung: misst, wie gut Modelle Sicherheitslücken finden – inkl. Strategien (Werkzeug-Hinweise, Mehrheitsentscheid, Gegenprüfung, CWE-Liste) |
+| [`recherche/`](recherche/) | MCP-Server: lokale Wissensdatenbank, SearXNG-Suche, Seitenabruf mit Domain-Freigabeliste und Kundenmodus |
+| [`config/`](config/) | Vorlagen: OpenCode (global), LiteLLM, recherche |
 
-## Nächste Bausteine
+Im Repo **Cybersec** (Branch mit dem Ausbau): `secassist` mit Modell-Schalter (Claude ↔ lokal) und
+Kundendaten-Regel, `AGENTS.md`, OpenCode-Agenten, Befehle und Scope-Guard-Plugin.
 
-1. **secbench** – Messlatte für alle weiteren Schritte ✅ (erste Version)
-2. Modell-Schalter für `secassist` (Claude ↔ lokal) inkl. Kundendaten-Regel
-3. „Werkzeuge finden, Modell prüft“ (Semgrep/Bandit/abaplint + Modell als Prüfer)
-4. `AGENTS.md`, OpenCode-Agenten, Scope-Guard als Plugin
-5. Wissensdatenbank (OWASP, CWE, SAP-Doku) und Recherche-Werkzeug (SearXNG, Domain-Freigabeliste)
-6. Auf dem Server mit Strata/Flash-Next messen und verbessern
+## Stand der Bausteine
+
+| Baustein | Stand |
+|---|---|
+| secbench + Strategien | ✅ fertig, getestet, mit lokalem Testmodell gemessen |
+| secassist: lokales Modell + Kundendaten-Regel | ✅ fertig, getestet |
+| AGENTS.md, OpenCode-Agenten, Befehle, Scope-Guard-Plugin | ✅ fertig, mit OpenCode 1.19.6 geladen und getestet |
+| recherche (MCP) | ✅ fertig, getestet, Verbindung mit OpenCode geprüft |
+| LiteLLM-Vorlage | 📝 Vorlage – auf dem Server prüfen |
+| Auf dem Server mit Strata/Flash-Next messen | ⏳ wenn die Hardware steht |
+
+## Tests
+
+```bash
+(cd secbench && pip install -e '.[dev]' && pytest -q)
+(cd recherche && pip install -e '.[mcp,dev]' && pytest -q)
+```

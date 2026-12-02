@@ -10,6 +10,8 @@ from pathlib import Path
 from .backends import CLAUDE_MODEL, AnthropicBackend, OpenAICompatBackend, SelfTestBackend
 from .report import details_table, summary_table
 from .runner import run_tasks
+from .sast import available_tools
+from .strategies import STRATEGIES
 from .tasks import load_tasks
 
 DEFAULT_BASE_URL = "http://localhost:11434/v1"  # Ollama
@@ -63,7 +65,12 @@ def cmd_run(args) -> int:
     if not tasks:
         raise SystemExit("Keine Aufgaben ausgewählt.")
     backend = _make_backend(args)
-    print(f"{len(tasks)} Aufgaben gegen {backend.name}: {backend.model}", file=sys.stderr)
+    print(f"{len(tasks)} Aufgaben gegen {backend.name}: {backend.model} (Strategie: {args.strategy})",
+          file=sys.stderr)
+    if args.strategy == "sast":
+        tools = available_tools()
+        print(f"Werkzeuge für Hinweise: {', '.join(tools) or 'keine gefunden (pip install bandit)'}",
+              file=sys.stderr)
 
     def progress(rec: dict) -> None:
         sc = rec["score"]
@@ -71,8 +78,10 @@ def cmd_run(args) -> int:
         print(f"  {rec['task_id']:32} {sc['tp']}/{sc['required']} gefunden, {sc['fp']} Fehlalarme, "
               f"{rec['latency_s']:.1f} s  [{status}]", file=sys.stderr)
 
-    out = run_tasks(backend, tasks, Path(args.out), lang=args.lang, label=args.label or "",
-                    on_result=progress)
+    label = args.label or f"{backend.model} [{args.strategy}{'+cwe-liste' if args.cwe_list else ''}]"
+    out = run_tasks(backend, tasks, Path(args.out), lang=args.lang, label=label,
+                    on_result=progress, strategy=args.strategy, samples=args.samples,
+                    cwe_list=args.cwe_list)
     print(f"\nErgebnisse: {out}\n", file=sys.stderr)
     print(summary_table([out]))
     return 0
@@ -112,6 +121,12 @@ def build_parser() -> argparse.ArgumentParser:
     pr.add_argument("--task", action="append", help="nur diese Aufgabe(n), mehrfach möglich")
     pr.add_argument("--language")
     pr.add_argument("--lang", default="de", choices=["de", "en"], help="Sprache der Erklärungen")
+    pr.add_argument("--strategy", choices=STRATEGIES, default="direct",
+                    help="direct | sast (Werkzeug-Hinweise) | vote (Mehrheit aus --samples Antworten) "
+                         "| verify (Gegenprüfung jedes Befunds)")
+    pr.add_argument("--samples", type=int, default=3, help="Anzahl Antworten bei --strategy vote")
+    pr.add_argument("--cwe-list", action="store_true",
+                    help="Nachschlage-Liste häufiger CWE-Nummern mitschicken (hilft kleinen Modellen)")
     pr.add_argument("--label", help="Name des Laufs in Berichten")
     pr.add_argument("--out", default="results", help="Ordner für Ergebnisse")
     pr.set_defaults(func=cmd_run)

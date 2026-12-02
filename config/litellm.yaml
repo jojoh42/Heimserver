@@ -1,0 +1,40 @@
+# LiteLLM-Proxy: eine Adresse (http://<server>:4000/v1) für alle Modelle.
+# Start: litellm --config config/litellm.yaml --port 4000
+# Modellnamen bei Strata/Ollama an deine Installation anpassen (`strata connect`, `ollama list`).
+
+model_list:
+  - model_name: schnell                 # Routing, Titel, einfache Fragen
+    litellm_params:
+      model: ollama_chat/qwen3:8b
+      api_base: http://127.0.0.1:11434
+
+  - model_name: allround                # Alltag
+    litellm_params:
+      model: ollama_chat/qwen3.6:35b-a3b
+      api_base: http://127.0.0.1:11434
+
+  - model_name: coder                   # Coding-Agent, schwere Aufgaben (Strata)
+    litellm_params:
+      model: openai/flash-next
+      api_base: http://127.0.0.1:8080/v1
+      api_key: "none"
+
+  - model_name: coder-standard          # Ausweichmodell ohne Strata
+    litellm_params:
+      model: ollama_chat/qwen3-coder-next
+      api_base: http://127.0.0.1:11434
+
+  # Nur für Projekte OHNE Kundendaten. Für Kundenprojekte einen Schlüssel ohne dieses Modell verwenden
+  # oder Strata/Ollama direkt ansprechen.
+  - model_name: claude
+    litellm_params:
+      model: anthropic/claude-opus-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+
+router_settings:
+  # Fällt Strata aus, übernimmt das Standard-Coding-Modell.
+  fallbacks:
+    - coder: ["coder-standard"]
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY

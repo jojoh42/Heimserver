@@ -13,9 +13,9 @@ def _pct(x: float) -> str:
 
 def summary_table(files: list[Path]) -> str:
     rows = [
-        "| Lauf | Modell | Aufgaben | Gefunden (CWE + Stelle) | Stelle gefunden | Genauigkeit | F1 "
+        "| Lauf | Modell | Strategie | Aufgaben | Gefunden (CWE + Stelle) | Stelle gefunden | Genauigkeit | F1 "
         "| Fehlalarme auf sicherem Code | Gültiges JSON | Ø Zeit/Aufgabe | Ausgabe-Token/s* |",
-        "|---|---|---|---|---|---|---|---|---|---|---|",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for f in files:
         recs = load_results(f)
@@ -24,7 +24,8 @@ def summary_table(files: list[Path]) -> str:
         s = summarize(recs)
         label = recs[0].get("label") or f.stem
         rows.append(
-            f"| {label} | {recs[0]['backend']}: {recs[0]['model']} | {s.tasks} "
+            f"| {label} | {recs[0]['backend']}: {recs[0]['model']} "
+            f"| {recs[0].get('strategy', 'direct')} | {s.tasks} "
             f"| {s.tp}/{s.required} ({_pct(s.recall)}) | {_pct(s.recall_location)} "
             f"| {_pct(s.precision)} | {s.f1:.2f} "
             f"| {s.safe_tasks - s.safe_clean}/{s.safe_tasks} Aufgaben ({s.fp_on_safe} Befunde) "

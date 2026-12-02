@@ -48,27 +48,31 @@ class OpenAICompatBackend:
         self.timeout = timeout
         self.json_mode = json_mode
 
-    def build_body(self, user_prompt: str) -> dict:
+    def build_body(self, user_prompt: str, system: str = SYSTEM_PROMPT,
+                   temperature: float | None = None) -> dict:
         body = {
             "model": self.model,
             "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "system", "content": system},
                 {"role": "user", "content": user_prompt},
             ],
-            "temperature": self.temperature,
+            "temperature": self.temperature if temperature is None else temperature,
             "max_tokens": self.max_tokens,
         }
         if self.json_mode:
             body["response_format"] = {"type": "json_object"}
         return body
 
-    def complete(self, task: Task, user_prompt: str) -> Reply:
+    def complete(self, task: Task, user_prompt: str, temperature: float | None = None) -> Reply:
+        return self.chat(SYSTEM_PROMPT, user_prompt, temperature)
+
+    def chat(self, system: str, user_prompt: str, temperature: float | None = None) -> Reply:
         headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
         req = urllib.request.Request(
             f"{self.base_url}/chat/completions",
-            data=json.dumps(self.build_body(user_prompt)).encode(),
+            data=json.dumps(self.build_body(user_prompt, system, temperature)).encode(),
             headers=headers,
             method="POST",
         )
@@ -107,11 +111,11 @@ class AnthropicBackend:
     def is_anthropic_api(self) -> bool:
         return self.base_url is None
 
-    def build_request(self, user_prompt: str) -> dict:
+    def build_request(self, user_prompt: str, system: str = SYSTEM_PROMPT) -> dict:
         kwargs = {
             "model": self.model,
             "max_tokens": self.max_tokens,
-            "system": SYSTEM_PROMPT,
+            "system": system,
             "messages": [{"role": "user", "content": user_prompt}],
         }
         if self.is_anthropic_api:
@@ -125,11 +129,15 @@ class AnthropicBackend:
             )
         return kwargs
 
-    def complete(self, task: Task, user_prompt: str) -> Reply:
+    def complete(self, task: Task, user_prompt: str, temperature: float | None = None) -> Reply:
+        return self.chat(SYSTEM_PROMPT, user_prompt, temperature)
+
+    def chat(self, system: str, user_prompt: str, temperature: float | None = None) -> Reply:
+        # temperature wird bewusst ignoriert: aktuelle Claude-Modelle lehnen Sampling-Parameter ab.
         import anthropic  # erst hier, damit secbench auch ohne SDK läuft
 
         client = anthropic.Anthropic(base_url=self.base_url) if self.base_url else anthropic.Anthropic()
-        kwargs = self.build_request(user_prompt)
+        kwargs = self.build_request(user_prompt, system)
         start = time.monotonic()
         try:
             if self.is_anthropic_api:
@@ -158,7 +166,10 @@ class SelfTestBackend:
     name = "selftest"
     model = "selftest"
 
-    def complete(self, task: Task, user_prompt: str) -> Reply:
+    def chat(self, system: str, user_prompt: str, temperature: float | None = None) -> Reply:
+        return Reply(json.dumps({"verdict": "real"}), latency_s=0.0, model="selftest")
+
+    def complete(self, task: Task, user_prompt: str, temperature: float | None = None) -> Reply:
         findings = [{"cwe": e.cwe, "line": e.lines[0], "severity": "high",
                      "title": e.description or e.cwe, "explanation": "Selbsttest"}
                     for e in task.expected if not e.optional]

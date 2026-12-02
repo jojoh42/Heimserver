@@ -1,0 +1,53 @@
+# Einstellungen für das Recherche-Werkzeug (recherche-mcp, recherche-sync).
+# RECHERCHE_CONFIG=/srv/recherche/recherche.toml
+
+searxng_url = "http://127.0.0.1:8888"     # eigene SearXNG-Instanz (JSON-Ausgabe aktivieren)
+offline = false                           # true = Kundenmodus: nur lokale Wissensdatenbank
+kb_dir = "kb"                             # relativ zu dieser Datei
+
+# Suchanfragen mit diesen Begriffen gehen nie ins Internet (Kunden, Projekte, interne Namen).
+block_terms = ["beispiel gmbh", "projekt-x"]
+
+# Seiten werden nur von diesen Domains (inkl. Subdomains) abgerufen.
+allowed_domains = [
+  "help.sap.com", "community.sap.com", "github.com", "raw.githubusercontent.com",
+  "owasp.org", "cheatsheetseries.owasp.org", "cwe.mitre.org", "nvd.nist.gov", "cve.org",
+  "docs.python.org", "developer.mozilla.org", "abaplint.app",
+]
+
+# Quellen für die Wissensdatenbank (recherche-sync). Adressen vor dem ersten Lauf prüfen –
+# Seiten ziehen um; fehlgeschlagene Quellen werden einfach gemeldet.
+[[sources]]
+name = "Clean ABAP"
+url = "https://raw.githubusercontent.com/SAP/styleguides/main/clean-abap/CleanABAP.md"
+file = "sap/clean-abap.md"
+
+[[sources]]
+name = "OWASP SQL Injection Prevention"
+url = "https://raw.githubusercontent.com/OWASP/CheatSheetSeries/master/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.md"
+file = "owasp/sql-injection.md"
+
+[[sources]]
+name = "OWASP Authorization"
+url = "https://raw.githubusercontent.com/OWASP/CheatSheetSeries/master/cheatsheets/Authorization_Cheat_Sheet.md"
+file = "owasp/authorization.md"
+
+[[sources]]
+name = "OWASP OS Command Injection Defense"
+url = "https://raw.githubusercontent.com/OWASP/CheatSheetSeries/master/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.md"
+file = "owasp/os-command-injection.md"
+
+[[sources]]
+name = "OWASP Deserialization"
+url = "https://raw.githubusercontent.com/OWASP/CheatSheetSeries/master/cheatsheets/Deserialization_Cheat_Sheet.md"
+file = "owasp/deserialization.md"
+
+[[sources]]
+name = "OWASP SSRF Prevention"
+url = "https://raw.githubusercontent.com/OWASP/CheatSheetSeries/master/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.md"
+file = "owasp/ssrf.md"
+
+[[sources]]
+name = "OWASP XXE Prevention"
+url = "https://raw.githubusercontent.com/OWASP/CheatSheetSeries/master/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.md"
+file = "owasp/xxe.md"

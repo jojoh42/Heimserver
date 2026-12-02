@@ -101,3 +101,13 @@ def test_cli_requires_confirmation_before_sending_to_claude(tmp_path):
     with pytest.raises(SystemExit) as exc:
         main(["run", "--backend", "anthropic", "--out", str(tmp_path)])
     assert exc.value.code == 2
+
+
+@pytest.mark.parametrize("strategy", ["direct", "sast", "vote", "verify"])
+def test_selftest_all_strategies(strategy, tmp_path):
+    tasks = load_tasks()
+    out = run_tasks(SelfTestBackend(), tasks, tmp_path, strategy=strategy)
+    recs = load_results(out)
+    assert {r["strategy"] for r in recs} == {strategy}
+    s = summarize(recs)
+    assert s.recall == 1.0 and s.precision == 1.0
