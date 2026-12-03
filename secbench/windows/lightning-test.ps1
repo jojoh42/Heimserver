@@ -1,9 +1,9 @@
-# Nemotron 3.5 Lightning 30B-A3B lokal unter Windows testen (AMD- oder NVIDIA-Karte über Vulkan).
+﻿# Nemotron 3.5 Lightning 30B-A3B lokal unter Windows testen (AMD- oder NVIDIA-Karte über Vulkan).
 #
 # Lädt llama.cpp (Vulkan-Build) und das Modell, startet den Server, lässt secbench laufen und
 # beendet den Server wieder. Alles landet in einem Arbeitsordner, nichts wird installiert.
 #
-# Aufruf aus dem Ordner secbench\windows (PowerShell):
+# Aufruf aus dem Ordner secbench\windows (PowerShell; Datei bleibt UTF-8 mit BOM, sonst liest PowerShell 5.1 Umlaute falsch):
 #   powershell -ExecutionPolicy Bypass -File .\lightning-test.ps1
 # Optionen:
 #   -Quant UD-Q4_K_M     Modellvariante (UD-Q3_K_XL bei wenig Speicher, UD-Q5_K_M bei viel)
@@ -31,9 +31,14 @@ $LlamaDir = Join-Path $WorkDir "llama.cpp"
 $Server = Get-ChildItem -Path $LlamaDir -Recurse -Filter "llama-server.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
 if (-not $Server) {
     Write-Host "Lade llama.cpp (Vulkan) ..."
-    $rel = Invoke-RestMethod "https://api.github.com/repos/ggml-org/llama.cpp/releases/latest" -Headers @{ "User-Agent" = "secbench" }
-    $asset = $rel.assets | Where-Object { $_.name -match "bin-win-vulkan-x64\.zip$" } | Select-Object -First 1
-    if (-not $asset) { throw "Kein Vulkan-Build im neuesten llama.cpp-Release gefunden." }
+    # Nicht jedes Release hat Windows-Builds: das neueste mit Vulkan-Build aus den letzten 30 nehmen.
+    $releases = Invoke-RestMethod "https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=30" -Headers @{ "User-Agent" = "secbench" }
+    $asset = $null
+    foreach ($rel in $releases) {
+        $asset = $rel.assets | Where-Object { $_.name -match "bin-win-vulkan-x64\.zip$" } | Select-Object -First 1
+        if ($asset) { break }
+    }
+    if (-not $asset) { throw "Kein Vulkan-Build für Windows in den letzten 30 llama.cpp-Releases gefunden." }
     $zip = Join-Path $WorkDir $asset.name
     curl.exe -L --fail -o $zip $asset.browser_download_url
     Expand-Archive -Path $zip -DestinationPath $LlamaDir -Force
