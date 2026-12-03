@@ -138,3 +138,17 @@ Ergebnis:
 
 Test-Hinweis: Auf CPUs mit AMX packt llama.cpp die Gewichte um und hält sie doppelt im RAM; im Container mit
 Speichergrenze half `use_extra_bufts = False` plus mmap.
+
+## Gegenprüfung und Mehrheitsentscheid mit Qwen3-Coder-30B-A3B (3. Dezember 2026)
+
+Trainingsaufgaben (34): ohne Zusatzschritt F1 0,88 · Gegenprüfung (`--strategy verify`) **0,92** ·
+Mehrheitsentscheid aus 3 Antworten (`vote`) 0,90. Gegenprüfung als beste Variante einmal auf den
+zurückgehaltenen Aufgaben (21):
+
+| Coder-30B, zurückgehaltene Aufgaben | Gesamt F1 | SAP F1 | Fehlalarme sicherer Code | Zeit/Aufgabe |
+|---|---|---|---|---|
+| ohne Zusatzschritt | 0,77 | 0,76 | 4/4 | 42 s |
+| mit Gegenprüfung | 0,77 | 0,76 | 4/4 | 77 s |
+
+Ergebnis: **kein Gewinn** – der Vorsprung auf den Trainingsaufgaben lag in der Schwankung. Gegenprüfung
+nicht übernehmen (kostet fast doppelte Zeit). Die Fehlalarme auf sicherem Code bleiben der Engpass.
