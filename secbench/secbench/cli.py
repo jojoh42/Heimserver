@@ -52,6 +52,7 @@ def _make_backend(args):
             api_key=args.api_key or os.environ.get("SECBENCH_API_KEY"),
             temperature=args.temperature,
             json_mode=args.json_mode,
+            max_tokens=args.max_tokens,
         )
     if args.backend == "anthropic":
         if args.base_url is None and not args.yes_cloud:
@@ -150,6 +151,8 @@ def build_parser() -> argparse.ArgumentParser:
     pr = sub.add_parser("run", help="Aufgaben gegen ein Modell laufen lassen")
     pr.add_argument("--backend", choices=["openai", "anthropic", "selftest", "file"], default="openai")
     pr.add_argument("--model", help="Modellname, z. B. qwen3:14b oder claude-opus-5-5")
+    pr.add_argument("--max-tokens", type=int, default=4096,
+                    help="Antwortlimit (Denk-Modelle brauchen mehr, z. B. 16000)")
     pr.add_argument("--answers", help="Ordner für --backend file (prompts/ und answers/)")
     pr.add_argument("--base-url", help=f"Schnittstelle (openai-Standard: {DEFAULT_BASE_URL})")
     pr.add_argument("--api-key", help="API-Schlüssel für LiteLLM o. ä. (oder SECBENCH_API_KEY)")
