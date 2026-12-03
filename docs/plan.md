@@ -10,10 +10,10 @@ Grafikkarten sind wegen der Speicherknappheit deutlich teurer als früher.
 | GPU | RTX 3060 12 GB | vorhanden |
 | CPU | Ryzen 5 3xxx (kein G-Modell!), später optional Ryzen 7 5700X | vorhanden (Modell prüfen) |
 | Mainboard | B550, 4 RAM-Slots, 2. PCIe-Slot, möglichst 6 SATA | vorhanden (Modell prüfen) |
-| RAM | 64 GB DDR4 (4× 16 GB, z. B. Desktop oder ECC-UDIMM) | 2× 8 GB vorhanden |
+| RAM | 48 GB DDR4 (2× 16 GB dazu) – nicht mehr, Desktop-RAM wandert 2027 nicht mit | 2× 8 GB vorhanden |
 | System-SSDs | 3× Micron 1100 256 GB (M.2 SATA) – zwei gespiegelt fürs System | vorhanden |
 | Modell-SSD | NVMe ab 1 TB (Marke, Gesundheit 90 %+) | fehlt |
-| Netzteil | Markengerät ab 750 W | prüfen |
+| Netzteil | Markengerät **1200 W, ATX 3.1** – wandert mit auf die große Plattform | prüfen |
 | Gehäuse | ATX-Tower mit Festplattenplätzen | prüfen |
 
 ### Ausbaustufen
@@ -21,13 +21,47 @@ Grafikkarten sind wegen der Speicherknappheit deutlich teurer als früher.
 | Stufe | Was | Wirkung |
 |---|---|---|
 | 1 | Basis mit 16 GB RAM | Ollama mit kleinen Modellen, Server einrichten |
-| 2 | **64 GB RAM** | Qwen3.8-Flash-Next (Strata, IQ3_S) – stärkstes lokales Modell |
+| 2 | **48 GB RAM** | Qwen3-Coder-30B-A3B (Q4) im Alltag; Qwen3.8-Flash-Next (Strata, IQ2_XS) |
 | 3 | zweite RTX 3060 | ~50 Token/s, mit OpenCode getestet; Qwen3.8-27B komplett auf GPUs |
 | 4 | NAS-Platten (Spiegel) + Backup-Platte | Fotos/Dateien |
-| später (ab ~2028) | Wechsel auf AM5 + DDR5 (128–256 GB) | große Modelle wie DeepSeek V4 Flash |
+| 2027/28 | Wechsel auf EPYC + mehrere GPUs – siehe „Ausbauplan 2027/28“ | große Modelle wie DeepSeek V4 Flash |
 
 Nicht kaufen: Tesla K80/M10/M40/P40/P100, V100 (Software-Sackgasse), CMP-Mining-Karten,
 G-Prozessoren (nur PCIe 3.0 / laufen nicht auf B550), Registered-Server-RAM (läuft nicht auf B550).
+
+## Ausbauplan 2027/28 (mehrere GPUs)
+
+Grundsatz: Heute nur Teile kaufen, die mitwandern (GPUs, Netzteil, SSDs). Vor jedem Kauf mit `secbench`
+messen, ob das nächstgrößere Modell für die eigene Arbeit wirklich besser ist (Stand 12/2026: 4B → 30B
+klar besser; Engpass sind Fehlalarme, nicht nur Größe).
+
+**Phase A – jetzt bis Mitte 2027: vorhandenes B550-System**
+- RTX 3060 12 GB, 48 GB DDR4, NVMe 1 TB, Netzteil 1200 W (ATX 3.1, wandert mit).
+- Modelle: Qwen3-Coder-30B-A3B (Q4, Experten teils im RAM via `--n-cpu-moe`), Strata für Qwen3.8-Flash-Next.
+- Gehäuse: Schublade mit Zu-/Abluft und Temperaturüberwachung.
+
+**Phase B – 2027: Plattformwechsel auf EPYC (SP3, DDR4)**
+| Teil | Wahl | Hinweis |
+|---|---|---|
+| Board | Supermicro H11SSL-i **Rev. 2.0** (günstig) · ASRock Rack ROMED8-2T (7× x16, beste Wahl) · Huananzhi H12D-8D | ATX; Rev. 1.x kann kein EPYC 7002 |
+| CPU | EPYC 7002/7003 mit **mindestens 4 CCDs**, z. B. 7302, 7313; besser 8 CCDs (7402, 7532) | Speicherbandbreite hängt an der CCD-Zahl – Billig-CPUs wie 7232P (2 CCDs) bremsen MoE-Auslagerung |
+| RAM | **8× 32 GB DDR4-3200 ECC-RDIMM = 256 GB**, alle 8 Kanäle bestückt | erst kaufen, wenn die RAM-Preise fallen |
+| Kühler | SP3/TR4-Kühler (z. B. Noctua NH-U14S TR4-SP3) | |
+| GPUs | 3060 umziehen, zweite Karte dazu | |
+| Neue Modelle | DeepSeek V4 Flash (284B MoE) mit Experten im RAM; Qwen3.8-27B komplett auf GPUs | Tempo vorher messen |
+
+**Phase C – 2028: GPUs nachkaufen, wenn die Preise sinken**
+- Ziel: 4 Karten, **72–96 GB VRAM**. Maßstab ist VRAM pro Euro und pro Steckplatz – typische Kandidaten:
+  gebrauchte RTX 3090 (24 GB), RTX 5090 (32 GB), je nach Preis 2028. NVIDIA bleiben (CUDA, llama.cpp, vLLM).
+- Karten dürfen gemischt werden (llama.cpp verteilt nach Speicher); Leistung je Karte per `nvidia-smi -pl`
+  begrenzen (z. B. 3090 auf ~250 W).
+- Netzteil: bei 4 großen Karten 1600 W oder zweites Netzteil; Aufbau als offener Rahmen mit PCIe-4.0-Risern
+  (in die Schublade passen 4 Karten nicht).
+- Modelle: gpt-oss-120b komplett auf GPUs, große MoE-Modelle mit mehr Schichten auf den GPUs.
+
+**Stromkosten im Blick:** EPYC-System mit 4 Karten im Leerlauf grob 120–200 W → etwa 1.000–1.750 kWh im
+Jahr. Leerlauf vor dem Kauf messen; Karten im Leerlauf mit `nvidia-smi --persistence-mode` und niedrigem
+Powerlimit betreiben.
 
 ## Software
 
