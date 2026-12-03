@@ -22,6 +22,8 @@ from .tasks import Task
 
 CLAUDE_MODEL = "claude-opus-5-5"
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
+RETRY_CODES = {429, 500, 502, 503, 504}
+RETRY_WAITS = (5, 15, 30, 60, 90)  # Sekunden; Wartezeit zählt nicht zur gemessenen Antwortzeit
 
 
 @dataclass
@@ -78,14 +80,20 @@ class OpenAICompatBackend:
             method="POST",
         )
         start = time.monotonic()
-        try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                data = json.loads(resp.read().decode())
-        except urllib.error.HTTPError as e:
-            detail = e.read().decode(errors="replace")[:300]
-            return Reply("", time.monotonic() - start, error=f"HTTP {e.code}: {detail}")
-        except (urllib.error.URLError, TimeoutError, OSError) as e:
-            return Reply("", time.monotonic() - start, error=f"Verbindungsfehler: {e}")
+        for attempt in range(len(RETRY_WAITS) + 1):
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                    data = json.loads(resp.read().decode())
+                break
+            except urllib.error.HTTPError as e:
+                detail = e.read().decode(errors="replace")[:300]
+                if e.code in RETRY_CODES and attempt < len(RETRY_WAITS):
+                    time.sleep(RETRY_WAITS[attempt])  # Überlastung/Rate-Limit: warten statt Fehler zählen
+                    start = time.monotonic()
+                    continue
+                return Reply("", time.monotonic() - start, error=f"HTTP {e.code}: {detail}")
+            except (urllib.error.URLError, TimeoutError, OSError) as e:
+                return Reply("", time.monotonic() - start, error=f"Verbindungsfehler: {e}")
         latency = time.monotonic() - start
         try:
             text = data["choices"][0]["message"].get("content") or ""
@@ -177,3 +185,33 @@ class SelfTestBackend:
                      "title": e.description or e.cwe, "explanation": "Selbsttest"}
                     for e in task.expected if not e.optional]
         return Reply(json.dumps({"findings": findings}), latency_s=0.0, model="selftest")
+
+
+class FileBackend:
+    """Antworten aus Dateien – für Modelle ohne API, z. B. Claude-Code-Agenten.
+
+    1. Lauf: fehlt ``DIR/answers/<aufgabe>.txt``, wird der exakte Prompt nach ``DIR/prompts/<aufgabe>.md``
+       geschrieben (ohne Lösung). 2. Lauf, nachdem jemand die Antworten abgelegt hat: wird normal bewertet.
+    Nur für Strategie ``direct`` (ein Aufruf pro Aufgabe).
+    """
+
+    name = "file"
+
+    def __init__(self, directory: str, model: str = "agent"):
+        from pathlib import Path
+        self.dir = Path(directory)
+        self.model = model
+
+    def complete(self, task: Task, user_prompt: str, temperature: float | None = None,
+                 system: str | None = None) -> Reply:
+        answer = self.dir / "answers" / f"{task.id}.txt"
+        if answer.exists():
+            return Reply(answer.read_text(encoding="utf-8"), 0.0, model=self.model)
+        prompts = self.dir / "prompts"
+        prompts.mkdir(parents=True, exist_ok=True)
+        (prompts / f"{task.id}.md").write_text(
+            f"# System\n\n{system or SYSTEM_PROMPT}\n\n# Nutzer\n\n{user_prompt}\n", encoding="utf-8")
+        return Reply("", 0.0, model=self.model, error="noch keine Antwort-Datei")
+
+    def chat(self, system: str, user_prompt: str, temperature: float | None = None) -> Reply:
+        return Reply("", 0.0, model=self.model, error="FileBackend kann nur Strategie direct")

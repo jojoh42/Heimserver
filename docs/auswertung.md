@@ -87,3 +87,18 @@ secbench run --base-url http://127.0.0.1:8080/v1 --model flash-next --split trai
 secbench run ... --split test   # Kontrolle erst am Ende
 secbench report --domain sap results/*.jsonl
 ```
+
+## Vergleich mit Claude Opus 5.5 (Stand 3. Dezember 2026)
+
+Opus 5.5 hat als Claude-Code-Agent dieselben Prompts beantwortet – **Ausgangs-Prompt v1, ohne Checklisten,
+ohne Hilfen**, ohne Zugriff auf die Lösungen (`secbench run --backend file --answers DIR`, zwei Durchläufe:
+erst Prompts schreiben, dann Antworten bewerten).
+
+| Zurückgehaltene Aufgaben | Opus 5.5 (v1, ohne Hilfen) | Lokal Qwen3-4B (beste Einstellung) | Lokal in % von Opus |
+|---|---|---|---|
+| Gesamt (21) – F1 | **0,97** (100 % erkannt, 0 Fehlalarme auf sicherem Code) | 0,79 | ≈ 81 % |
+| Nur SAP – F1 | siehe Lauf `opus-sap-test` | 0,70 | – |
+
+Einordnung: Der Benchmark ist für Opus fast zu leicht (Decke erreicht). Er misst kurze Review-Aufgaben,
+nicht das selbstständige Arbeiten über viele Dateien – dort ist der Abstand größer.
+Gemini (3.8 Flash / Pro) konnte noch nicht gemessen werden: API überlastet (503) bzw. keine Antwort.

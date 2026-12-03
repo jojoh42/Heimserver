@@ -7,7 +7,7 @@ import os
 import sys
 from pathlib import Path
 
-from .backends import CLAUDE_MODEL, AnthropicBackend, OpenAICompatBackend, SelfTestBackend
+from .backends import CLAUDE_MODEL, FileBackend, AnthropicBackend, OpenAICompatBackend, SelfTestBackend
 from .report import details_table, summary_table
 from .runner import describe, load_results, run_tasks
 from .sast import available_tools
@@ -39,6 +39,10 @@ def _select(tasks, ids: list[str] | None, language: str | None, split: str = "al
 def _make_backend(args):
     if args.backend == "selftest":
         return SelfTestBackend()
+    if args.backend == "file":
+        if not args.answers:
+            raise SystemExit("--answers DIR fehlt")
+        return FileBackend(args.answers, model=args.model or "agent")
     if args.backend == "openai":
         if not args.model:
             raise SystemExit("--model fehlt (z. B. qwen3:14b)")
@@ -144,8 +148,9 @@ def build_parser() -> argparse.ArgumentParser:
     pl.set_defaults(func=cmd_list)
 
     pr = sub.add_parser("run", help="Aufgaben gegen ein Modell laufen lassen")
-    pr.add_argument("--backend", choices=["openai", "anthropic", "selftest"], default="openai")
+    pr.add_argument("--backend", choices=["openai", "anthropic", "selftest", "file"], default="openai")
     pr.add_argument("--model", help="Modellname, z. B. qwen3:14b oder claude-opus-5-5")
+    pr.add_argument("--answers", help="Ordner für --backend file (prompts/ und answers/)")
     pr.add_argument("--base-url", help=f"Schnittstelle (openai-Standard: {DEFAULT_BASE_URL})")
     pr.add_argument("--api-key", help="API-Schlüssel für LiteLLM o. ä. (oder SECBENCH_API_KEY)")
     pr.add_argument("--temperature", type=float, default=0.2)
