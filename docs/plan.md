@@ -44,7 +44,7 @@ klar besser; Engpass sind Fehlalarme, nicht nur Größe).
 | Teil | Wahl | Hinweis |
 |---|---|---|
 | Board | Supermicro H11SSL-i **Rev. 2.0** (günstig) · ASRock Rack ROMED8-2T (7× x16, beste Wahl) · Huananzhi H12D-8D | ATX; Rev. 1.x kann kein EPYC 7002 |
-| CPU | EPYC 7002/7003 mit **mindestens 4 CCDs**, z. B. 7302, 7313; besser 8 CCDs (7402, 7532) | Speicherbandbreite hängt an der CCD-Zahl – Billig-CPUs wie 7232P (2 CCDs) bremsen MoE-Auslagerung |
+| CPU | **EPYC 7003 (Milan)**, z. B. 7543 – nur mit ROMED8-2T/H12D-8D; auf H11SSL-i Rev. 2.0 nur **7002 (Rome)**, z. B. 7532 | Speicherbandbreite hängt an der CCD-Zahl, erkennbar am L3-Cache (32 MB je CCD): 256 MB = 8 CCDs (ideal), 128 MB = 4 CCDs (gut, z. B. 7302, 7313), ≤ 64 MB meiden (z. B. 7232P, 7282) |
 | RAM | **8× 32 GB DDR4-3200 ECC-RDIMM = 256 GB**, alle 8 Kanäle bestückt | erst kaufen, wenn die RAM-Preise fallen |
 | Kühler | SP3/TR4-Kühler (z. B. Noctua NH-U14S TR4-SP3) | |
 | GPUs | 3060 umziehen, zweite Karte dazu | |
