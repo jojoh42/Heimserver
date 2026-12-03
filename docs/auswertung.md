@@ -97,7 +97,7 @@ erst Prompts schreiben, dann Antworten bewerten).
 | Zurückgehaltene Aufgaben | Opus 5.5 (v1, ohne Hilfen) | Lokal Qwen3-4B (beste Einstellung) | Lokal in % von Opus |
 |---|---|---|---|
 | Gesamt (21) – F1 | **0,97** (100 % erkannt, 0 Fehlalarme auf sicherem Code) | 0,79 | ≈ 81 % |
-| Nur SAP – F1 | siehe Lauf `opus-sap-test` | 0,70 | – |
+| Nur SAP (12) – F1 | **0,95** (100 % erkannt, 0 Fehlalarme) | 0,70 | ≈ 74 % |
 
 Einordnung: Der Benchmark ist für Opus fast zu leicht (Decke erreicht). Er misst kurze Review-Aufgaben,
 nicht das selbstständige Arbeiten über viele Dateien – dort ist der Abstand größer.
