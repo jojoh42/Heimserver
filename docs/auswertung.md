@@ -102,3 +102,39 @@ erst Prompts schreiben, dann Antworten bewerten).
 Einordnung: Der Benchmark ist für Opus fast zu leicht (Decke erreicht). Er misst kurze Review-Aufgaben,
 nicht das selbstständige Arbeiten über viele Dateien – dort ist der Abstand größer.
 Gemini (3.8 Flash / Pro) konnte noch nicht gemessen werden: API überlastet (503) bzw. keine Antwort.
+
+## Hilft ein größeres Modell? (Messung 3. Dezember 2026)
+
+21 zurückgehaltene Aufgaben (12 SAP), CPU-Container mit 14 GB RAM. 30B-Modelle nur als 2-Bit-Quantisierung
+(UD-Q2_K_XL) – auf dem Heimserver wären es 4 Bit, also eher besser. Schwankung ±0,04 F1.
+
+**Beste Einstellung** (v5 + CWE-Liste + CWE-Korrektur + JSON-Modus):
+
+| Modell | Gesamt erkannt | Gesamt F1 | SAP F1 | Fehlalarme auf sicherem Code |
+|---|---|---|---|---|
+| Gemma 3 4B | 59 % | 0,57 | 0,55 | 4/4 |
+| Qwen3-4B-2507 | 88 % | 0,79 | 0,70 | 3/4 |
+| Gemma 3 12B | 82 % | 0,78 | 0,76 | 4/4 |
+| Qwen3-30B-A3B-2507 | 94 % | 0,76 | 0,77 | 4/4 |
+| Qwen3-Coder-30B-A3B | 88 % | 0,77 | 0,76 | 4/4 |
+| *Opus 5.5 (nur v1)* | *100 %* | *0,97* | *0,95* | *0/4* |
+
+**Ausgangs-Prompt v1 ohne Hilfen** (zeigt, was das Modell von sich aus kann):
+
+| Modell | Gesamt F1 | SAP F1 |
+|---|---|---|
+| Qwen3-4B-2507 | 0,11 | 0,00 |
+| Qwen3-30B-A3B-2507 | 0,58 | 0,63 |
+| Qwen3-Coder-30B-A3B | 0,65 | 0,67 |
+| Opus 5.5 | 0,97 | 0,95 |
+| Gemini 3 Flash (31 der 55 Aufgaben, Tageskontingent) | 0,96 | – |
+
+Ergebnis:
+- Größe hilft deutlich: Gemma 4B → 12B +0,21 F1; ohne Hilfen Qwen 4B → 30B von 0,11 auf 0,58.
+- Die Hilfen (Checklisten, CWE-Liste, CWE-Korrektur) gleichen bei kleinen Modellen viel aus – mit ihnen
+  landen alle lokalen Modelle bei 0,76–0,79.
+- Engpass sind jetzt die **Fehlalarme auf sicherem Code** (alle lokalen Modelle, Opus keine). Nächster Hebel:
+  feste SAP-Prüfregeln und Gegenprüfung, nicht noch mehr Modellgröße.
+
+Test-Hinweis: Auf CPUs mit AMX packt llama.cpp die Gewichte um und hält sie doppelt im RAM; im Container mit
+Speichergrenze half `use_extra_bufts = False` plus mmap.
