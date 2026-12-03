@@ -1,12 +1,17 @@
 # recherche – Internet und Wissen für lokale Agenten, mit Leitplanken
 
-Ein MCP-Server mit drei Werkzeugen für OpenCode, Open WebUI, Claude Code & Co.:
+Ein MCP-Server mit vier Werkzeugen für OpenCode, Open WebUI, Claude Code & Co.:
 
 | Werkzeug | Was es tut | Im Kundenmodus (`offline`) |
 |---|---|---|
 | `kb_search` | Volltextsuche in deiner lokalen Wissensdatenbank (SAP/ABAP-Doku, OWASP, CWE, eigene Notizen) | ✅ verfügbar |
 | `web_search` | Websuche über deine eigene **SearXNG**-Instanz | ❌ abgeschaltet |
-| `fetch_page` | Seite als Text abrufen – **nur von freigegebenen Domains** | ❌ abgeschaltet |
+| `sap_search` | **Live-Suche** in SAP Help, SAP Community, SAP-Samples (GitHub) und SAP-Notes-Titeln – nur bei Bedarf, nichts wird gespeichert | ❌ abgeschaltet |
+| `fetch_page` | Seite als Text abrufen – **nur von freigegebenen Domains**, nichts wird gespeichert | ❌ abgeschaltet |
+
+**SAP Notes:** `sap_search` liefert nur Nummer und Titel (`fetchable: false`). Die KI meldet sich nie mit
+deinem SAP-Account an – du öffnest die Note selbst. GitHub-Links (SAP-Samples) werden als reiner Quelltext
+gelesen. Ausprobieren: `recherche sap "RAP draft action authorization" --quelle samples`.
 
 Leitplanken (alle getestet):
 - **Domain-Freigabeliste**, auch Weiterleitungen werden geprüft; nur `https`.

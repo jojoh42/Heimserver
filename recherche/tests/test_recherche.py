@@ -156,3 +156,65 @@ def test_load_config(tmp_path):
     c = load_config(p)
     assert c.allowed_domains == ["help.sap.com"] and c.is_offline
     assert c.kb_dir == (tmp_path / "wissen").resolve() and c.sources[0].file == "a.md"
+
+
+# ---------------------------------------------------------------- SAP-Live-Suche (nichts wird gespeichert)
+
+class SapSearch(BaseHTTPRequestHandler):
+    last_query = ""
+
+    def do_GET(self):  # noqa: N802
+        from urllib.parse import parse_qs, urlparse
+        SapSearch.last_query = parse_qs(urlparse(self.path).query)["q"][0]
+        body = json.dumps({"results": [
+            {"title": "SAP Note 1520356 - Secure dynamic SQL", "url": "https://me.sap.com/notes/1520356", "content": ""},
+            {"title": "ABAP Keyword Documentation - dynamic WHERE", "url": "https://help.sap.com/doc/abapdocu/x.html",
+             "content": ""},
+            {"title": "abap-cheat-sheets", "url": "https://github.com/SAP-samples/abap-cheat-sheets/blob/main/README.md",
+             "content": ""}]}).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *a):
+        pass
+
+
+@pytest.fixture
+def searx():
+    srv = HTTPServer(("127.0.0.1", 0), SapSearch)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{srv.server_port}"
+    srv.shutdown()
+
+
+def test_sap_search_restricts_sites_and_never_fetches_notes(searx):
+    from recherche.web import sap_search
+    c = cfg(searxng_url=searx, allowed_domains=["help.sap.com", "github.com", "raw.githubusercontent.com",
+                                                "me.sap.com"])
+    res = sap_search("dynamic WHERE injection", c, "alle")
+    assert "site:help.sap.com" in SapSearch.last_query and "site:me.sap.com" in SapSearch.last_query
+    fetchable = {r["url"].split("/")[2]: r["fetchable"] for r in res["results"]}
+    assert fetchable == {"me.sap.com": False, "help.sap.com": True, "github.com": True}
+    assert "öffnet sie selbst" in res["hinweis_notes"]
+    sap_search("RAP draft", c, "samples")
+    assert SapSearch.last_query == "RAP draft site:github.com/SAP-samples"
+
+
+def test_sap_search_respects_rules(searx):
+    from recherche.web import sap_search
+    with pytest.raises(PolicyError, match="gesperrten"):
+        sap_search("Kunde-A GmbH Rechnungslauf Dump", cfg(searxng_url=searx), "notes")
+    with pytest.raises(PolicyError, match="Offline"):
+        sap_search("abap", cfg(searxng_url=searx, offline=True))
+    with pytest.raises(PolicyError, match="Quelle"):
+        sap_search("abap", cfg(searxng_url=searx), "intranet")
+
+
+def test_github_blob_links_are_read_as_raw_source():
+    from recherche.web import raw_github
+    assert raw_github("https://github.com/SAP-samples/abap-cheat-sheets/blob/main/src/zcl_demo.clas.abap") == \
+        "https://raw.githubusercontent.com/SAP-samples/abap-cheat-sheets/main/src/zcl_demo.clas.abap"
+    assert raw_github("https://help.sap.com/x") == "https://help.sap.com/x"
